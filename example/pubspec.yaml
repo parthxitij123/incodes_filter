@@ -1,0 +1,32 @@
+name: tingle_live_filter_example
+description: "Example app for tingle_live_filter: a camera filter demo plus Agora, ZEGO and LiveKit integration code."
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  tingle_live_filter:
+    path: ../
+
+  # Camera capture for the demo (the version the package is pinned to).
+  flutter_webrtc: 1.6.0
+
+  # Only used by lib/integrations/*. Same versions tingle_main uses. The package
+  # itself never depends on agora_rtc_engine or livekit_client.
+  agora_rtc_engine: 6.5.3
+  livekit_client: 2.11.0
+  zego_express_engine: 3.24.1
+
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

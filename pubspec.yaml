@@ -1,0 +1,47 @@
+name: tingle_live_filter
+description: "Real-time camera filter engine for live streaming (LUT filters, beauty, makeup, 3D accessories, background blur) for Agora, Zego and LiveKit on Android and iOS."
+version: 0.0.1
+publish_to: 'none' # private package, used as a git dependency
+
+environment:
+  sdk: ^3.12.0
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Pinned to the versions tingle_main uses (tingle_main docs/plan.md §2).
+  # Bump all WebRTC-related versions together, never one alone.
+  flutter_webrtc: 1.6.0
+  zego_express_engine: 3.24.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.incodes.tingle_live_filter
+        pluginClass: TingleLiveFilterPlugin
+      ios:
+        pluginClass: TingleLiveFilterPlugin
+
+  # Filter assets. Flutter does not include sub-folders automatically, so every folder
+  # that holds files is listed. Keys are bundled as
+  # packages/tingle_live_filter/assets/filter_engine/... (see kFilterAssetRoot).
+  assets:
+    - assets/filter_engine/luts/
+    - assets/filter_engine/previews/
+    - assets/filter_engine/previews/makeup/
+    - assets/filter_engine/skin/nuanbai/
+    - assets/filter_engine/skin/lengbai/
+    - assets/filter_engine/skin/fenbai/
+    - assets/filter_engine/skin/xiaomai/
+    - assets/filter_engine/skin/meihei/
+    - assets/filter_engine/models/
+    - assets/filter_engine/models3d/
+    - assets/filter_engine/accessories/
+    - assets/filter_engine/makeup/

@@ -1,0 +1,343 @@
+# tingle_live_filter
+
+Real-time camera filter engine for live streaming with **Agora**, **ZEGO** and **LiveKit** on **Android** and **iOS**.
+
+The filter edits camera frames **in place, before the encoder**. Whatever your RTC SDK publishes is already filtered, so viewers see the effects without doing anything on their side.
+
+**Features**
+- **LUT color filters:** 58 bundled looks (Fresh, Cinema, Teal & Orange, Noir B&W, ...) with intensity
+- **One-tap looks (12 presets):** filter + skin + retouch + makeup in one push
+- **Beauty / skin:** smoothing, whitening, clarity, teeth whitening, eye and under-eye brightening, skin-tone presets
+- **Makeup:** lipstick, eyeshadow, blush, eyeliner, brows, contour, highlight, eye color, and 6 ready-made looks
+- **Accessories:** glasses, sunglasses, crown, cat ears, bunny ears, flower crown, party hat, mustache, halo (some drawn as 3D models)
+- **Background:** blur and dim, plus a glow / grain / vignette finish
+- **Pose tracking:** 33 body landmarks (optional)
+
+<!-- Screenshot / GIF: add example/screenshots/demo.gif here -->
+
+---
+
+## 1. Platform and SDK support
+
+|  | Agora | ZEGO | LiveKit |
+|---|---|---|---|
+| **Android** | ✅ | ✅ | ✅ |
+| **iOS** | ✅ | ✅ | ✅ |
+
+| Requirement | Version |
+|---|---|
+| Flutter | 3.47+ (Dart 3.12+) |
+| Android | minSdk 24, compileSdk 36 |
+| iOS | 16.0 |
+| flutter_webrtc | **1.6.0** (pinned) |
+| WebRTC-SDK (iOS) / io.github.webrtc-sdk:android | **144.7559.09** |
+| zego_express_engine | **3.24.1** (pinned) |
+| Tested with | agora_rtc_engine 6.5.3, livekit_client 2.11.0 |
+
+The package itself depends only on flutter_webrtc and zego_express_engine. It does **not** depend on agora_rtc_engine or livekit_client; your app adds the SDK it uses.
+
+> **Keep WebRTC versions together.** flutter_webrtc, livekit_client and WebRTC-SDK must match. Bump them together, never one alone.
+
+## 2. How it works
+
+```
+                 ┌──────────────────────────────────────────────┐
+ camera ──────▶  │ flutter_webrtc camera track                  │
+                 │   └─ native effects processor (in place)     │  ◀── LiveFilterService (Dart):
+                 │        LUT · beauty · makeup · 3D · blur     │      config, presets, attach/detach
+                 └──────────────┬───────────────────────────────┘
+                                │ filtered frames
+          ┌─────────────────────┼──────────────────────────┐
+          ▼                     ▼                          ▼
+   LiveKit publishes      ZEGO: native sink →        Agora: frames to Dart →
+   this same track        custom video capture       pushVideoFrame (external source)
+          │                     │                          │
+          └──────────▶  viewers receive the filtered stream  ◀──────────┘
+```
+
+- **LiveKit** publishes a flutter_webrtc track itself. The app tells the service which track that is.
+- **ZEGO / Agora** capture the camera inside their own engine, where the filter can't reach it. So `LiveFilterCameraBridge` opens the camera with flutter_webrtc and forwards the filtered frames: straight to ZEGO custom capture (native), or to Dart for Agora `pushVideoFrame`.
+
+## 3. Installation
+
+Git dependency (recommended):
+
+```yaml
+dependencies:
+  tingle_live_filter:
+    git:
+      url: <your-git-url>/tingle_live_filter.git
+      ref: v1.0.0
+```
+
+Local path (while developing the package next to your app):
+
+```yaml
+dependencies:
+  tingle_live_filter:
+    path: ../tingle_live_filter
+```
+
+The plugin registers itself on Android and iOS. **Don't** add any code to `MainActivity` or `AppDelegate`.
+
+## 4. Android setup
+
+`android/app/build.gradle`:
+
+```groovy
+android {
+    defaultConfig {
+        minSdk = 24
+    }
+    packaging {
+        jniLibs {
+            // MediaPipe (this package) and WebRTC (flutter_webrtc) both bundle libc++_shared.so
+            pickFirsts += ['**/libc++_shared.so']
+        }
+    }
+}
+```
+
+`android/app/src/main/AndroidManifest.xml`:
+
+```xml
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+<uses-permission android:name="android.permission.INTERNET" />
+```
+
+- **Proguard / R8:** no keep rules are needed while `minifyEnabled` is false. If you turn minify on, keep `com.incodes.tingle_live_filter.**`, `com.google.mediapipe.**` and `org.tensorflow.lite.**`.
+- **Model files:** `.tflite` models must stay uncompressed in the APK. Android's build tools never compress `.tflite`, so there is nothing to do.
+
+## 5. iOS setup
+
+`ios/Podfile`:
+
+```ruby
+platform :ios, '16.0'
+
+target 'Runner' do
+  use_frameworks!
+  use_modular_headers!
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    flutter_additional_ios_build_settings(target)
+    target.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
+    end
+  end
+end
+```
+
+`ios/Runner/Info.plist`:
+
+```xml
+<key>NSCameraUsageDescription</key>
+<string>The camera is used for live video.</string>
+<key>NSMicrophoneUsageDescription</key>
+<string>The microphone is used for live audio.</string>
+```
+
+Then run `cd ios && pod install`.
+
+## 6. Quick start
+
+```dart
+import 'package:tingle_live_filter/tingle_live_filter.dart';
+
+// Once, at startup: route the package's logs to your logger (optional).
+TingleLiveFilter.setLogger((message) => debugPrint(message));
+
+final filter = LiveFilterService.instance;
+
+// Which SDK publishes the camera (LiveKit shown; see the guides below for ZEGO / Agora).
+filter.setProvider(LiveFilterProvider.liveKit, trackGetter: () => cameraTrack?.mediaStreamTrack);
+await filter.onSyncTrack();                       // attach to the published track
+
+await filter.setFilter('fresh', intensity: 0.8);  // a LUT filter
+await filter.update((s) => s.copyWith(smoothing: 0.6, backgroundBlur: 0.5));
+await filter.applyPreset(VideoEffectsPresets.byKey('fresh'));
+
+await filter.onDispose();                         // live ended: release + reset
+```
+
+## 7. Integration guides
+
+Full, compiling versions of these snippets are in [`example/lib/integrations/`](example/lib/integrations/).
+
+### LiveKit: [`livekit_integration.dart`](example/lib/integrations/livekit_integration.dart)
+
+```dart
+filter.setProvider(LiveFilterProvider.liveKit, trackGetter: () => cameraTrack?.mediaStreamTrack);
+
+cameraTrack = await LocalVideoTrack.createCameraTrack();
+await room.localParticipant?.publishVideoTrack(cameraTrack!);
+await filter.onSyncTrack();
+
+// Switching camera restarts the track (a new MediaStreamTrack): sync again.
+await cameraTrack!.setCameraPosition(CameraPosition.back);
+await filter.onSyncTrack();
+
+// Track unpublished / co-host left: filter.onDetach().  Live ended: filter.onDispose().
+```
+
+### ZEGO: [`zego_integration.dart`](example/lib/integrations/zego_integration.dart)
+
+```dart
+await ZegoExpressEngine.instance.enableCustomVideoCapture(true,
+    config: ZegoCustomVideoCaptureConfig(Platform.isIOS ? ZegoVideoBufferType.CVPixelBuffer : ZegoVideoBufferType.RawData));
+
+filter.setProvider(LiveFilterProvider.zego);
+final ok = await LiveFilterCameraBridge.instance.start(target: 'zego');
+if (!ok) await ZegoExpressEngine.instance.enableCustomVideoCapture(false); // fall back to ZEGO's camera
+
+await ZegoExpressEngine.instance.startPreview(canvas: ZegoCanvas.view(viewId));
+await ZegoExpressEngine.instance.startPublishingStream(streamId);
+
+// Camera off:  LiveFilterCameraBridge.instance.setPaused(true)
+// Switch:      LiveFilterCameraBridge.instance.switchCamera()
+// End:         bridge.stop(); filter.onDispose(); enableCustomVideoCapture(false)
+```
+
+With custom capture, ZEGO doesn't mirror the preview by itself. Set `setVideoMirrorMode(OnlyPreviewMirror)` for the front camera.
+
+### Agora: [`agora_integration.dart`](example/lib/integrations/agora_integration.dart)
+
+```dart
+await engine.getMediaEngine().setExternalVideoSource(
+    enabled: true, useTexture: false, sourceType: ExternalVideoSourceType.videoFrame);
+
+filter.setProvider(LiveFilterProvider.agora);
+final bridge = LiveFilterCameraBridge.instance;
+await bridge.start(target: 'agora', maxWidth: 960, maxFps: 30);
+
+bridge.frames.listen((event) async {
+  try {
+    await engine.getMediaEngine().pushVideoFrame(frame: ExternalVideoFrame(
+      type: VideoBufferType.videoBufferRawData, format: VideoPixelFormat.videoPixelI420,
+      buffer: event['data'], stride: event['width'], height: event['height'],
+      rotation: event['rotation'], timestamp: event['timestamp']));
+  } finally {
+    bridge.onFrameConsumed(); // ALWAYS: native sends the next frame only after this
+  }
+});
+
+await engine.joinChannel(token: token, channelId: channel, uid: uid,
+    options: const ChannelMediaOptions(publishCameraTrack: false, publishCustomVideoTrack: true));
+await engine.startPreview(sourceType: VideoSourceType.videoSourceCustom);
+```
+
+## 8. API reference
+
+Everything is exported from `package:tingle_live_filter/tingle_live_filter.dart`.
+
+### `TingleLiveFilter`
+| Member | Description |
+|---|---|
+| `setLogger(LiveFilterLogCallback?)` | Send log lines to your logger. Default: `debugPrint` in debug builds, silent in release. |
+
+### `LiveFilterService.instance`
+| Member | Description |
+|---|---|
+| `setProvider(provider, {trackGetter})` | Select the RTC SDK. `trackGetter` is required for LiveKit. |
+| `onSyncTrack()` | Attach to the currently published track. Call after every publish / camera restart. |
+| `onDetach()` | The track is going away. Effects are kept and re-applied on the next sync. |
+| `onDispose()` | Live ended: release the native session and reset the effects. |
+| `config` | The current `EffectsState`. Survives camera restarts. |
+| `update((s) => s.copyWith(...))` | Change any effect. Rapid calls are coalesced. |
+| `setFilter(key, {intensity})` / `setIntensity(v)` | LUT filter shortcuts. |
+| `applyPreset(FilterPreset?)` | One-tap full look (null clears it). Sets `selectedPresetKey`. |
+| `applyMakeupLook(MakeupLook?)` | Makeup look (null clears all makeup). |
+| `reset()` | Remove every effect. |
+| `hasEffects` / `isAvailable` / `isReady` | Any effect on? / provider supported? / native pipeline running? |
+| `processor` | The attached `VideoEffectsProcessor` (read-only use: stats, face tracking). |
+| `adapter` / `provider` | The active provider, its name and its unsupported reason. |
+
+### `LiveFilterCameraBridge.instance` (ZEGO / Agora)
+| Member | Description |
+|---|---|
+| `start({target, maxWidth = 960, maxFps = 30})` | Open the camera, attach the filter, forward frames to `'zego'` or `'agora'`. Returns false on failure. |
+| `frames` | Agora only: `{data: Uint8List (I420), width, height, rotation, timestamp}` per frame. |
+| `onFrameConsumed()` | Agora only: call after each pushed (or dropped) frame. |
+| `setPaused(bool)` | Camera off / on without closing it. |
+| `switchCamera()` / `isFrontCamera` | Switch front / back. |
+| `stop()` / `isActive` / `track` | Close the camera and the sink. |
+
+### `LiveFilterProvider`
+`agora`, `zego`, `liveKit`.
+
+### `EffectsState`
+Immutable effect configuration; change it with `copyWith`. Intensities are `0..1` (`clarity` and `skinToneShift` are `-1..1`). A non-null color hex (for example `lipstick: '#B11226'`) turns that makeup on. Main groups:
+- **Color:** `filterKey`, `filterIntensity`, `glow`, `grain`, `vignette`
+- **Skin:** `smoothing`, `textureDetail`, `whitening`, `clarity`, `skinColor`, `skinColorIntensity`, `skinToneShift`
+- **Retouch:** `teethWhitening`, `eyeBrightening`, `underEyeBrightening`
+- **Makeup:** `lipstick`, `eyeshadow`, `blush`, `eyeliner`, `brows`, `eyeColor` (each with an `*Opacity`), `lipFinish`, `lipStyle`, `eyelinerStyle`, `contour`, `highlight`
+- **Accessories:** `glasses`, `crown`, `catEars`, `sunglasses`, `flowerCrown`, `partyHat`, `bunnyEars`, `mustache`, `halo`
+- **Background:** `backgroundBlur`, `backgroundDim`, `backgroundImagePath`, `noPersonPolicy`
+- **Other:** `poseTracking`, `segmentationSkin`
+
+### Catalogs
+| Class | Contents |
+|---|---|
+| `VideoEffectsFilters` | `all` (LUT filters), `previewFor(key)`, `skinPreviewFor(key)`, `assetFor(key)` |
+| `VideoEffectsPresets` | `all` (full looks), `byKey`, `previewAsset(key)`, `applyTo(state, preset)` |
+| `VideoEffectsSkinTones` | `all`, `byKey` |
+| `VideoEffectsMakeup` | `lipstick`, `eyeshadow`, `blush`, `eyeColor` shades, `looks`, `applyLook(state, look)` |
+| `VideoEffectsAccessories` | `all`, `isEnabled(state, key)`, `setEnabled(state, key, on)` |
+| `LiveFilterAssets` | `root`, `path(relative)` |
+
+### `VideoEffectsProcessor` (advanced)
+`LiveFilterService` creates and owns one per attached track. Read it from `LiveFilterService.instance.processor`:
+`isSupported`, `faceTracked`, `landmarkAgeMs`, `degradeLevel`, `budgetExceeded`, `deviceTier`, `perfStats({reset})`, `poseLandmarks()`.
+
+## 9. Using the bundled assets in your UI
+
+All asset getters return **full asset keys** (`packages/tingle_live_filter/assets/filter_engine/...`), so you can use them directly:
+
+```dart
+Image.asset(VideoEffectsFilters.previewFor('fresh'));       // filter thumbnail
+Image.asset(VideoEffectsPresets.previewAsset('fresh'));     // look thumbnail
+Image.asset(VideoEffectsMakeup.looks.first.preview);        // makeup look
+Image.asset(VideoEffectsAccessories.all.first.asset);       // accessory PNG
+Image.asset(LiveFilterAssets.path('previews/none.jpg'));    // any bundled file
+```
+
+If you build a path yourself, relative to the package, use `AssetImage('assets/filter_engine/...', package: 'tingle_live_filter')`.
+
+## 10. Performance tips
+
+- **Prewarm is automatic.** About 2 s after attach, the service loads the face model and makeup shaders while nothing is selected. If you can, don't open the effects UI in the first seconds of a live.
+- **Capture size.** For Agora, frames are downscaled to `maxWidth` (default 960) before they reach Dart, and the camera is captured at that size too. Use a lower value (e.g. 720) on weak devices.
+- **Agora frame rate.** `maxFps` (default 30) caps the frames sent to Dart. Native sends one frame at a time, so a slow isolate drops frames instead of building a queue.
+- **Watch the budget.** `processor.degradeLevel` (0..4) rises when the device can't keep up, and the pipeline sheds the most expensive effects first. `processor.deviceTier` tells you the device class.
+- **Only active effects cost time.** With no effects on, the native pipeline is bypassed.
+
+## 11. Troubleshooting / FAQ
+
+| Problem | Check |
+|---|---|
+| **Black preview** (ZEGO / Agora) | Did `LiveFilterCameraBridge.start` return false? Fall back to the SDK camera as the guides do. Is the camera permission granted? |
+| **Viewers don't see the filter** | LiveKit: `onSyncTrack()` after every publish and camera switch. ZEGO: enable custom capture *before* `start`. Agora: publish with `publishCustomVideoTrack: true` and call `onFrameConsumed()`. |
+| **Face effects do nothing** | `processor.faceTracked` is false: no face in the frame, or it is too dark. |
+| **Duplicate class / version conflict** | flutter_webrtc must resolve to 1.6.0 and WebRTC-SDK to 144.7559.09. Check `pubspec.lock` / `Podfile.lock`. |
+| **Filter works only sometimes (Android)** | Don't also register an old copy of the engine in `MainActivity`. This plugin registers itself and finds flutter_webrtc in its own engine. |
+| **`2 files found with path lib/.../libc++_shared.so`** | Add the `pickFirsts` rule from Android setup. |
+| **iOS pod errors** | Check `platform :ios, '16.0'`, `use_frameworks!` and `use_modular_headers!`, then run `pod repo update && pod install`. |
+| **Asset not found** | Use the keys from the catalogs; they already include `packages/tingle_live_filter/`. |
+
+## 12. Versioning and updating
+
+Releases are git tags (`v1.0.0`, `v1.1.0`, ...). To update, change `ref:` in your pubspec and run `flutter pub get` (and `pod install` on iOS). See [CHANGELOG.md](CHANGELOG.md).
+
+## 13. Example app
+
+[`example/`](example/) has a camera filter demo that runs with no RTC keys, plus the three integration files. See [example/README.md](example/README.md).
+
+## 14. License
+
+Proprietary, see [LICENSE](LICENSE).
+
+The filter engine contains code adapted from **utd_video_effects_kit**, under the MIT license. See [LICENSE_utd_video_effects_kit_MIT.txt](LICENSE_utd_video_effects_kit_MIT.txt).

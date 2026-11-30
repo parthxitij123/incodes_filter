@@ -1,0 +1,7 @@
+Copyright (c) 2026 Incodes. All rights reserved.
+
+This package is proprietary and is not licensed for redistribution.
+
+Third-party code: parts of the native filter engine are vendored from
+utd_video_effects_kit under the MIT License. See
+LICENSE_utd_video_effects_kit_MIT.txt.

@@ -1,0 +1,82 @@
+group 'com.incodes.tingle_live_filter'
+version '1.0-SNAPSHOT'
+
+buildscript {
+    ext.kotlin_version = '2.1.0'
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.1.0'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: 'com.android.library'
+
+// AGP 9's built-in Kotlin rejects the Kotlin Gradle Plugin. Apply KGP only when
+// built-in Kotlin is not active (AGP < 9, as in tingle_main, or AGP 9 with
+// android.builtInKotlin=false). Same approach as flutter_webrtc 1.6.0.
+def agpMajor = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0] as int
+def builtInKotlinActive = agpMajor >= 9 &&
+    (!project.hasProperty('android.builtInKotlin') ||
+        Boolean.parseBoolean(project.property('android.builtInKotlin').toString()))
+if (!builtInKotlinActive) {
+    apply plugin: 'kotlin-android'
+}
+
+android {
+    namespace 'com.incodes.tingle_live_filter'
+    compileSdk 36
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main.java.srcDirs += 'src/main/kotlin'
+    }
+
+    defaultConfig {
+        minSdk 24
+    }
+}
+
+def kotlinExt = project.extensions.findByName('kotlin')
+if (kotlinExt?.hasProperty('compilerOptions')) {
+    kotlin {
+        compilerOptions {
+            jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        }
+    }
+} else {
+    android.kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_17.toString()
+    }
+}
+
+dependencies {
+    // Filter engine: MediaPipe FaceLandmarker / ImageSegmenter / PoseLandmarker + bare TFLite face mesh.
+    // Same versions tingle_main used before the move (docs/plan.md §2).
+    implementation 'com.google.mediapipe:tasks-vision:0.10.35'
+    implementation 'org.tensorflow:tensorflow-lite:2.17.0'
+    implementation 'org.tensorflow:tensorflow-lite-gpu:2.17.0'
+    implementation 'org.tensorflow:tensorflow-lite-gpu-api:2.17.0'
+
+    // flutter_webrtc and zego_express_engine are plugin dependencies in pubspec.yaml, so the Flutter Gradle
+    // plugin adds their Android projects to this module's classpath automatically. flutter_webrtc declares
+    // libwebrtc as `implementation`, so the org.webrtc types (VideoFrame, VideoSink, YuvHelper) must be added
+    // here, compile-only: the runtime copy comes from flutter_webrtc. Keep this version equal to the one
+    // flutter_webrtc 1.6.0 uses.
+    compileOnly 'io.github.webrtc-sdk:android:144.7559.09'
+}
