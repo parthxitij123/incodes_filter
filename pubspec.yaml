@@ -1,6 +1,6 @@
 name: tingle_live_filter
 description: "Real-time camera filter engine for live streaming (LUT filters, beauty, makeup, 3D accessories, background blur) for Agora, Zego and LiveKit on Android and iOS."
-version: 0.0.1
+version: 1.0.0
 publish_to: 'none' # private package, used as a git dependency
 
 environment:
