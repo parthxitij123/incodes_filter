@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:tingle_live_filter/tingle_live_filter.dart';
+import 'package:incodes_filter/incodes_filter.dart';
 
 /// Small live readout of the native pipeline: frames per second, processing time,
 /// device tier and degrade level (read from [LiveFilterService.processor]).

@@ -1,4 +1,4 @@
-// LiveKit + tingle_live_filter: reference code (copy into your app).
+// LiveKit + incodes_filter: reference code (copy into your app).
 //
 // LiveKit publishes a flutter_webrtc camera track itself, so the filter edits that
 // exact track in place: the published stream is already filtered and viewers need
@@ -8,7 +8,7 @@
 
 import 'package:flutter/widgets.dart';
 import 'package:livekit_client/livekit_client.dart';
-import 'package:tingle_live_filter/tingle_live_filter.dart';
+import 'package:incodes_filter/incodes_filter.dart';
 
 class LiveKitFilterIntegration {
   static const String url = '<YOUR_LIVEKIT_URL>';

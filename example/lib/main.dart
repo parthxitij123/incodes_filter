@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:tingle_live_filter/tingle_live_filter.dart';
+import 'package:incodes_filter/incodes_filter.dart';
 
 import 'screens/camera_filter_screen.dart';
 import 'screens/integration_info_screen.dart';
 
 void main() {
   // Send the package's log lines to the console (use your own logger in an app).
-  TingleLiveFilter.setLogger((message) => debugPrint('[tingle_live_filter] $message'));
+  TingleLiveFilter.setLogger((message) => debugPrint('[incodes_filter] $message'));
   runApp(const ExampleApp());
 }
 
@@ -16,7 +16,7 @@ class ExampleApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'tingle_live_filter example',
+      title: 'incodes_filter example',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: Colors.pink, useMaterial3: true),
       darkTheme: ThemeData(colorSchemeSeed: Colors.pink, brightness: Brightness.dark, useMaterial3: true),
@@ -32,7 +32,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('tingle_live_filter')),
+      appBar: AppBar(title: const Text('incodes_filter')),
       body: ListView(
         children: [
           ListTile(

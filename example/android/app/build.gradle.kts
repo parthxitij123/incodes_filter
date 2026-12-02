@@ -32,7 +32,7 @@ android {
 
     packaging {
         jniLibs {
-            // MediaPipe (tingle_live_filter) and WebRTC (flutter_webrtc) both bundle libc++_shared.so.
+            // MediaPipe (incodes_filter) and WebRTC (flutter_webrtc) both bundle libc++_shared.so.
             pickFirsts += "**/libc++_shared.so"
         }
     }

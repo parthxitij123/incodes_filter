@@ -4,7 +4,7 @@
 /// `rootBundle`, `Image.asset(...)` and the native lookups
 /// (`FlutterAssets.getAssetFilePathByName` on Android, `lookupKey(forAsset:)` on iOS)
 /// without passing a `package:` argument.
-const String kFilterAssetRoot = 'packages/tingle_live_filter/assets/filter_engine';
+const String kFilterAssetRoot = 'packages/incodes_filter/assets/filter_engine';
 
 /// Full asset keys for the files bundled in this package's `assets/filter_engine/`.
 ///

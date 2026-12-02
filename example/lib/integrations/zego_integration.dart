@@ -1,4 +1,4 @@
-// ZEGO + tingle_live_filter: reference code (copy into your app).
+// ZEGO + incodes_filter: reference code (copy into your app).
 //
 // ZEGO normally captures the camera inside its own engine, where the filter cannot
 // reach it. So the camera is opened by LiveFilterCameraBridge (flutter_webrtc), the
@@ -10,7 +10,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/widgets.dart';
-import 'package:tingle_live_filter/tingle_live_filter.dart';
+import 'package:incodes_filter/incodes_filter.dart';
 import 'package:zego_express_engine/zego_express_engine.dart';
 
 class ZegoFilterIntegration {

@@ -1,5 +1,5 @@
 name: tingle_live_filter_example
-description: "Example app for tingle_live_filter: a camera filter demo plus Agora, ZEGO and LiveKit integration code."
+description: "Example app for incodes_filter: a camera filter demo plus Agora, ZEGO and LiveKit integration code."
 publish_to: 'none'
 
 environment:
@@ -9,7 +9,7 @@ dependencies:
   flutter:
     sdk: flutter
 
-  tingle_live_filter:
+  incodes_filter:
     path: ../
 
   # Camera capture for the demo (the version the package is pinned to).

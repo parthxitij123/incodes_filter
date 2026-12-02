@@ -1,4 +1,4 @@
-# tingle_live_filter
+# incodes_filter
 
 Real-time camera filter engine for live streaming with **Agora**, **ZEGO** and **LiveKit** on **Android** and **iOS**.
 
@@ -65,9 +65,9 @@ Git dependency (recommended):
 
 ```yaml
 dependencies:
-  tingle_live_filter:
+  incodes_filter:
     git:
-      url: <your-git-url>/tingle_live_filter.git
+      url: <your-git-url>/incodes_filter.git
       ref: v1.0.0
 ```
 
@@ -75,8 +75,8 @@ Local path (while developing the package next to your app):
 
 ```yaml
 dependencies:
-  tingle_live_filter:
-    path: ../tingle_live_filter
+  incodes_filter:
+    path: ../incodes_filter
 ```
 
 The plugin registers itself on Android and iOS. **Don't** add any code to `MainActivity` or `AppDelegate`.
@@ -147,7 +147,7 @@ Then run `cd ios && pod install`.
 ## 6. Quick start
 
 ```dart
-import 'package:tingle_live_filter/tingle_live_filter.dart';
+import 'package:incodes_filter/incodes_filter.dart';
 
 // Once, at startup: route the package's logs to your logger (optional).
 TingleLiveFilter.setLogger((message) => debugPrint(message));
@@ -233,7 +233,7 @@ await engine.startPreview(sourceType: VideoSourceType.videoSourceCustom);
 
 ## 8. API reference
 
-Everything is exported from `package:tingle_live_filter/tingle_live_filter.dart`.
+Everything is exported from `package:incodes_filter/incodes_filter.dart`.
 
 ### `TingleLiveFilter`
 | Member | Description |
@@ -348,7 +348,7 @@ Notes:
 
 ## 10. Using the bundled assets in your UI
 
-All asset getters return **full asset keys** (`packages/tingle_live_filter/assets/filter_engine/...`), so you can use them directly:
+All asset getters return **full asset keys** (`packages/incodes_filter/assets/filter_engine/...`), so you can use them directly:
 
 ```dart
 Image.asset(VideoEffectsFilters.previewFor('fresh'));       // filter thumbnail
@@ -358,7 +358,7 @@ Image.asset(VideoEffectsAccessories.all.first.asset);       // accessory PNG
 Image.asset(LiveFilterAssets.path('previews/none.jpg'));    // any bundled file
 ```
 
-If you build a path yourself, relative to the package, use `AssetImage('assets/filter_engine/...', package: 'tingle_live_filter')`.
+If you build a path yourself, relative to the package, use `AssetImage('assets/filter_engine/...', package: 'incodes_filter')`.
 
 ## 11. Performance tips
 
@@ -379,7 +379,7 @@ If you build a path yourself, relative to the package, use `AssetImage('assets/f
 | **Filter works only sometimes (Android)** | Don't also register an old copy of the engine in `MainActivity`. This plugin registers itself and finds flutter_webrtc in its own engine. |
 | **`2 files found with path lib/.../libc++_shared.so`** | Add the `pickFirsts` rule from Android setup. |
 | **iOS pod errors** | Check `platform :ios, '16.0'`, `use_frameworks!` and `use_modular_headers!`, then run `pod repo update && pod install`. |
-| **Asset not found** | Use the keys from the catalogs; they already include `packages/tingle_live_filter/`. |
+| **Asset not found** | Use the keys from the catalogs; they already include `packages/incodes_filter/`. |
 | **Accessories tab is missing from the sheet** | It is hidden by default. Pass `showAccessories: true` to `LiveFilterBottomSheet.show`. |
 | **Sheet texts are in English** | Pass your own `LiveFilterStrings` to `show`. Catalog names (filters, presets, looks) stay English. |
 

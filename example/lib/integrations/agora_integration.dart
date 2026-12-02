@@ -1,4 +1,4 @@
-// Agora + tingle_live_filter: reference code (copy into your app).
+// Agora + incodes_filter: reference code (copy into your app).
 //
 // Agora normally captures the camera inside its own engine, where the filter cannot
 // reach it. So the camera is opened by LiveFilterCameraBridge (flutter_webrtc), the
@@ -15,7 +15,7 @@ import 'dart:typed_data';
 
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:flutter/widgets.dart';
-import 'package:tingle_live_filter/tingle_live_filter.dart';
+import 'package:incodes_filter/incodes_filter.dart';
 
 class AgoraFilterIntegration {
   static const String appId = '<YOUR_APP_ID>';

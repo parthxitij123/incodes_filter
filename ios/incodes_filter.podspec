@@ -1,9 +1,9 @@
 #
-# tingle_live_filter: native half of the live filter engine.
+# incodes_filter: native half of the live filter engine.
 # CocoaPods only: MediaPipeTasksVision and WebRTC-SDK have no Swift Package.
 #
 Pod::Spec.new do |s|
-  s.name             = 'tingle_live_filter'
+  s.name             = 'incodes_filter'
   s.version          = '0.0.1'
   s.summary          = 'Tingle live filter engine (LUT grading, beauty, makeup, accessories, background blur).'
   s.description      = <<-DESC
@@ -11,12 +11,12 @@ Registers an in-place frame processor on the flutter_webrtc LocalVideoTrack and 
 CoreImage + MediaPipe. Feeds Zego custom capture and the Agora external video source.
 Contains code vendored from the MIT-licensed utd_video_effects_kit.
                        DESC
-  s.homepage         = 'https://example.invalid/tingle_live_filter'
+  s.homepage         = 'https://example.invalid/incodes_filter'
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'Incodes' => 'dev@example.invalid' }
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*'
-  s.resource_bundles = { 'tingle_live_filter_privacy' => ['Resources/PrivacyInfo.xcprivacy'] }
+  s.resource_bundles = { 'incodes_filter_privacy' => ['Resources/PrivacyInfo.xcprivacy'] }
 
   s.dependency 'Flutter'
   # Same pins tingle_main's TingleFilterEngine pod used (docs/plan.md §2). Bump WebRTC versions together only.

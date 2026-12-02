@@ -41,7 +41,7 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
-      # tingle_live_filter needs iOS 16; keep every pod on the same target (same as tingle_main).
+      # incodes_filter needs iOS 16; keep every pod on the same target (same as tingle_main).
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
     end
   end

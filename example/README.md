@@ -1,6 +1,6 @@
-# tingle_live_filter example
+# incodes_filter example
 
-Shows how to use `tingle_live_filter`. Plain Flutter (`setState`), no state-management package.
+Shows how to use `incodes_filter`. Plain Flutter (`setState`), no state-management package.
 
 ## Run it
 

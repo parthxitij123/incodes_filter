@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tingle_live_filter/src/engine/video_effects_processor_impl.dart';
-import 'package:tingle_live_filter/tingle_live_filter.dart';
+import 'package:incodes_filter/src/engine/video_effects_processor_impl.dart';
+import 'package:incodes_filter/incodes_filter.dart';
 
 /// Every asset key the package builds (catalogs, previews, and the keys sent to
 /// native) must be a real file in this package's `assets/filter_engine/`, and
@@ -10,9 +10,9 @@ import 'package:tingle_live_filter/tingle_live_filter.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const prefix = 'packages/tingle_live_filter/';
+  const prefix = 'packages/incodes_filter/';
 
-  /// `packages/tingle_live_filter/assets/...` → `assets/...` (relative to the package root).
+  /// `packages/incodes_filter/assets/...` → `assets/...` (relative to the package root).
   String fileFor(String key) {
     expect(key, startsWith(prefix), reason: 'not a package key: $key');
     return key.substring(prefix.length);

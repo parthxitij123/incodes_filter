@@ -248,6 +248,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.2"
+  incodes_filter:
+    dependency: "direct main"
+    description:
+      path: ".."
+      relative: true
+    source: path
+    version: "1.1.0"
   iris_method_channel:
     dependency: transitive
     description:
@@ -589,13 +596,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.12"
-  tingle_live_filter:
-    dependency: "direct main"
-    description:
-      path: ".."
-      relative: true
-    source: path
-    version: "0.0.1"
   typed_data:
     dependency: transitive
     description:
