@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0
+
+Ready-made filter bottom sheet, moved out of the tingle_main app (task T-003). Nothing from 1.0.0 changed.
+
+- New `LiveFilterBottomSheet.show(context, {theme, strings, showAccessories})`: tabs Presets, Filters, Retouch, Skin tone, Makeup, Effects (and Accessories, **hidden by default**), live sliders and Reset. Transparent barrier, so the preview stays visible.
+- New `LiveFilterTheme` (colors, radius, one font family per weight) and `LiveFilterStrings` (30 texts with English defaults) to match your app and localize it.
+- New `LiveFilterSheetController` (a `ChangeNotifier`, no GetX) and `LiveFilterModel`, exported for custom UIs. Each part of the sheet rebuilds on its own, so dragging a slider does not rebuild the whole sheet.
+- `LiveFilterBottomSheet.isOpen` is true only while the sheet is mounted, so a sheet removed with its navigator cannot block the next open.
+- 4 makeup icons added to the bundled assets (`assets/filter_engine/icons/`).
+- Fix: switching from a short tab (Retouch) to a tall one (Filters, Skin tone) no longer shows "BOTTOM OVERFLOWED" in debug builds: every tab is laid out at its own full height and only clipped while the sheet animates. Thumbnail labels also ignore the system font scale.
+- Fix: the "Filter is starting, please wait..." hint disappears as soon as the pipeline is ready (it used to be read once when the sheet opened and could stay forever). New `LiveFilterService.readyListenable`; `isReady` now reads it.
+- Example app: the Effects button uses the new sheet; a Translate button shows a custom theme and Spanish texts. The example's own picker was removed.
+- Tests: controller (9) and sheet (5) tests; asset-key test covers the new icons.
+
 ## 1.0.0
 
 First version, moved out of the tingle_main app (task T-002).

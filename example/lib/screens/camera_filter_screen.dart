@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:tingle_live_filter/tingle_live_filter.dart';
 
-import 'filter_sheet.dart';
 import 'perf_overlay.dart';
 
 /// Camera preview with the filter applied. No RTC SDK and no keys needed.
@@ -58,7 +57,10 @@ class _CameraFilterScreenState extends State<CameraFilterScreen> {
       _renderer.srcObject = stream;
 
       // 1. Tell the service which track to filter.
-      _service.setProvider(LiveFilterProvider.liveKit, trackGetter: () => _track);
+      _service.setProvider(
+        LiveFilterProvider.liveKit,
+        trackGetter: () => _track,
+      );
       // 2. Attach the native effects processor to that track.
       await _service.onSyncTrack();
 
@@ -71,7 +73,9 @@ class _CameraFilterScreenState extends State<CameraFilterScreen> {
   Future<void> _switchCamera() async {
     final track = _track;
     if (track == null) return;
-    await Helper.switchCamera(track); // same track, so the processor stays attached
+    await Helper.switchCamera(
+      track,
+    ); // same track, so the processor stays attached
     setState(() => _isFrontCamera = !_isFrontCamera);
   }
 
@@ -80,16 +84,39 @@ class _CameraFilterScreenState extends State<CameraFilterScreen> {
     if (mounted) setState(() {});
   }
 
-  void _openSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      barrierColor: Colors.transparent, // keep the preview visible while editing
-      builder: (_) => const FilterSheet(),
-    ).whenComplete(() {
-      if (mounted) setState(() {});
-    });
+  /// The sheet comes from the package. The Translate button in the app bar shows how to
+  /// pass your own [LiveFilterStrings] (your localization) and [LiveFilterTheme] (your colors).
+  Future<void> _openSheet() async {
+    await LiveFilterBottomSheet.show(
+      context,
+      theme: _custom ? _customTheme : const LiveFilterTheme(),
+      strings: _custom ? _customStrings : const LiveFilterStrings(),
+    );
+    if (mounted) setState(() {});
   }
+
+  bool _custom = false;
+
+  static const _customTheme = LiveFilterTheme(
+    sheetColor: Color(0xFF101820),
+    accentColor: Color(0xFF00C2A8),
+    accentGradient: LinearGradient(
+      colors: [Color(0xFF00E0C0), Color(0xFF008C7A)],
+    ),
+    sheetRadius: 12,
+  );
+
+  static const _customStrings = LiveFilterStrings(
+    presets: "Preajustes",
+    filters: "Filtros",
+    retouch: "Retoque",
+    skinTone: "Tono de piel",
+    makeup: "Maquillaje",
+    accessories: "Accesorios",
+    effects: "Efectos",
+    reset: "Restablecer",
+    none: "Ninguno",
+  );
 
   @override
   void dispose() {
@@ -119,17 +146,36 @@ class _CameraFilterScreenState extends State<CameraFilterScreen> {
       appBar: AppBar(
         title: const Text('Camera filter'),
         actions: [
-          IconButton(tooltip: 'Switch camera', icon: const Icon(Icons.cameraswitch), onPressed: _switchCamera),
+          IconButton(
+            tooltip: "Custom theme and Spanish strings",
+            icon: Icon(_custom ? Icons.translate : Icons.translate_outlined),
+            onPressed: () => setState(() => _custom = !_custom),
+          ),
+          IconButton(
+            tooltip: 'Switch camera',
+            icon: const Icon(Icons.cameraswitch),
+            onPressed: _switchCamera,
+          ),
           IconButton(
             tooltip: 'Performance',
             icon: Icon(_showPerf ? Icons.speed : Icons.speed_outlined),
             onPressed: () => setState(() => _showPerf = !_showPerf),
           ),
-          IconButton(tooltip: 'Reset', icon: const Icon(Icons.restart_alt), onPressed: _reset),
+          IconButton(
+            tooltip: 'Reset',
+            icon: const Icon(Icons.restart_alt),
+            onPressed: _reset,
+          ),
         ],
       ),
       body: _error != null
-          ? Center(child: Text('Camera error:\n$_error', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)))
+          ? Center(
+              child: Text(
+                'Camera error:\n$_error',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white),
+              ),
+            )
           : Stack(
               fit: StackFit.expand,
               children: [
@@ -138,17 +184,25 @@ class _CameraFilterScreenState extends State<CameraFilterScreen> {
                   mirror: _isFrontCamera,
                   objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
                 ),
-                if (_showPerf) const Positioned(top: 8, left: 8, child: PerfOverlay()),
+                if (_showPerf)
+                  const Positioned(top: 8, left: 8, child: PerfOverlay()),
                 if (processor != null)
                   Positioned(
                     top: 8,
                     right: 8,
                     child: ValueListenableBuilder<bool>(
                       valueListenable: processor.faceTracked,
-                      builder: (_, tracked, _) => tracked ? const SizedBox.shrink() : const _Chip(text: 'No face found: face effects paused'),
+                      builder: (_, tracked, _) => tracked
+                          ? const SizedBox.shrink()
+                          : const _Chip(
+                              text: 'No face found: face effects paused',
+                            ),
                     ),
                   ),
-                if (!_service.isReady && _track != null) const Center(child: _Chip(text: 'Starting the filter engine…')),
+                if (!_service.isReady && _track != null)
+                  const Center(
+                    child: _Chip(text: 'Starting the filter engine…'),
+                  ),
               ],
             ),
       floatingActionButton: FloatingActionButton.extended(
@@ -170,8 +224,14 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(16)),
-      child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 12)),
+      decoration: BoxDecoration(
+        color: Colors.black54,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(color: Colors.white, fontSize: 12),
+      ),
     );
   }
 }

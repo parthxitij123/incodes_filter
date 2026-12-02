@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode, kReleaseMode;
+import 'package:flutter/foundation.dart' show ValueNotifier, kDebugMode, kReleaseMode;
 
 import 'package:flutter_webrtc/flutter_webrtc.dart' show MediaStreamTrack;
 
@@ -74,7 +74,11 @@ class LiveFilterService {
   bool get isAvailable => adapter.isSupported;
 
   /// True once the native pipeline is running on the published track.
-  bool get isReady => _processor?.isSupported ?? false;
+  bool get isReady => readyListenable.value;
+
+  /// Changes to `true` when the pipeline becomes ready and back to `false` when it is released.
+  /// Use it to rebuild a UI that shows a "starting" hint (the filter sheet does).
+  final ValueNotifier<bool> readyListenable = ValueNotifier<bool>(false);
 
   /// The processor attached to the published track, or null when nothing is attached.
   ///
@@ -120,6 +124,7 @@ class LiveFilterService {
         return;
       }
       _processor = processor;
+      readyListenable.value = processor.isSupported;
       _track = track;
       _startPerfLog(processor);
 
@@ -271,6 +276,7 @@ class LiveFilterService {
     _perfTimer?.cancel();
     final processor = _processor;
     _processor = null;
+    readyListenable.value = false;
     _track = null;
     if (processor == null) return;
     try {

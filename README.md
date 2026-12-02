@@ -12,6 +12,7 @@ The filter edits camera frames **in place, before the encoder**. Whatever your R
 - **Accessories:** glasses, sunglasses, crown, cat ears, bunny ears, flower crown, party hat, mustache, halo (some drawn as 3D models)
 - **Background:** blur and dim, plus a glow / grain / vignette finish
 - **Pose tracking:** 33 body landmarks (optional)
+- **Ready-made bottom sheet:** a themable, localizable filter picker (`LiveFilterBottomSheet`) with live sliders, so you do not have to build the UI
 
 <!-- Screenshot / GIF: add example/screenshots/demo.gif here -->
 
@@ -289,11 +290,63 @@ Immutable effect configuration; change it with `copyWith`. Intensities are `0..1
 | `VideoEffectsAccessories` | `all`, `isEnabled(state, key)`, `setEnabled(state, key, on)` |
 | `LiveFilterAssets` | `root`, `path(relative)` |
 
+### Filter sheet (see section 9)
+| Class | Description |
+|---|---|
+| `LiveFilterBottomSheet` | `show(context, {theme, strings, showAccessories})`, `isOpen` |
+| `LiveFilterTheme` | Colors, radius and fonts of the sheet |
+| `LiveFilterStrings` | Every text of the sheet (English defaults) |
+| `LiveFilterSheetController` | `ChangeNotifier` behind the sheet: `config`, `onChange…` actions, `onReset()`, `listenable(id)` |
+| `LiveFilterModel` | One LUT filter item: `key`, `label`, `preview`, `all` |
+
 ### `VideoEffectsProcessor` (advanced)
 `LiveFilterService` creates and owns one per attached track. Read it from `LiveFilterService.instance.processor`:
 `isSupported`, `faceTracked`, `landmarkAgeMs`, `degradeLevel`, `budgetExceeded`, `deviceTier`, `perfStats({reset})`, `poseLandmarks()`.
 
-## 9. Using the bundled assets in your UI
+## 9. Filter bottom sheet (ready-made UI)
+
+You can build your own UI with the API above, or open the ready-made sheet. It has the tabs **Presets, Filters, Retouch, Skin tone, Makeup and Effects** (and **Accessories**, which is hidden by default), sliders that follow your finger, and a **Reset** button. The barrier is transparent, so the host keeps seeing the live preview while choosing. Every change goes straight to `LiveFilterService`.
+
+```dart
+await LiveFilterBottomSheet.show(context);   // Tingle look, English
+```
+
+Match it to your app with a theme and your own (localized) texts:
+
+```dart
+await LiveFilterBottomSheet.show(
+  context,
+  theme: const LiveFilterTheme(
+    sheetColor: Color(0xFF000000),
+    accentColor: Color(0xFF9848FF),
+    accentGradient: LinearGradient(colors: [Color(0xFF9E53FF), Color(0xFF6A3CCF)]),
+    fontFamilyMedium: 'MyFont-Medium',
+  ),
+  strings: LiveFilterStrings(
+    presets: 'Presets'.tr,      // any localization system
+    filters: 'Filters'.tr,
+    reset: 'Reset'.tr,
+    // ... every field has an English default
+  ),
+  showAccessories: false,        // default; true adds the Accessories tab
+);
+```
+
+| Item | Description |
+|---|---|
+| `LiveFilterBottomSheet.show(context, {theme, strings, showAccessories})` | Opens the sheet and completes when it closes. Does nothing if it is already open, or if the current SDK cannot use the filter (`LiveFilterService.instance.isAvailable` is false). |
+| `LiveFilterBottomSheet.isOpen` | True while the sheet is on screen. |
+| `LiveFilterTheme` | `sheetColor`, `onSheetColor` (text, icons and the faint chips; lighter shades are made from it), `accentColor`, `accentGradient`, `sheetRadius`, and one font family per weight: `fontFamilyRegular` / `Medium` / `SemiBold` / `Bold`. All optional. |
+| `LiveFilterStrings` | 30 `String` fields (tab titles, slider names, `reset`, `none`, `starting`, `needFace` ...), each with an English default. |
+| `showAccessories` | **false by default.** Set true to add the Accessories tab. |
+
+Notes:
+- The sheet reads the theme and strings **when it opens**. Pass the current language each time you call `show`.
+- Names that come from the package catalog (filter, preset, makeup look and skin tone names) are English and are not part of `LiveFilterStrings`.
+- The sheet is plain Flutter (no GetX, no other state package). Its state class, `LiveFilterSheetController` (a `ChangeNotifier`), and `LiveFilterModel` are exported too, if you want to build a tab of your own.
+- Presets and the selected preset survive closing and reopening the sheet (they live in `LiveFilterService`).
+
+## 10. Using the bundled assets in your UI
 
 All asset getters return **full asset keys** (`packages/tingle_live_filter/assets/filter_engine/...`), so you can use them directly:
 
@@ -307,7 +360,7 @@ Image.asset(LiveFilterAssets.path('previews/none.jpg'));    // any bundled file
 
 If you build a path yourself, relative to the package, use `AssetImage('assets/filter_engine/...', package: 'tingle_live_filter')`.
 
-## 10. Performance tips
+## 11. Performance tips
 
 - **Prewarm is automatic.** About 2 s after attach, the service loads the face model and makeup shaders while nothing is selected. If you can, don't open the effects UI in the first seconds of a live.
 - **Capture size.** For Agora, frames are downscaled to `maxWidth` (default 960) before they reach Dart, and the camera is captured at that size too. Use a lower value (e.g. 720) on weak devices.
@@ -315,7 +368,7 @@ If you build a path yourself, relative to the package, use `AssetImage('assets/f
 - **Watch the budget.** `processor.degradeLevel` (0..4) rises when the device can't keep up, and the pipeline sheds the most expensive effects first. `processor.deviceTier` tells you the device class.
 - **Only active effects cost time.** With no effects on, the native pipeline is bypassed.
 
-## 11. Troubleshooting / FAQ
+## 12. Troubleshooting / FAQ
 
 | Problem | Check |
 |---|---|
@@ -327,16 +380,18 @@ If you build a path yourself, relative to the package, use `AssetImage('assets/f
 | **`2 files found with path lib/.../libc++_shared.so`** | Add the `pickFirsts` rule from Android setup. |
 | **iOS pod errors** | Check `platform :ios, '16.0'`, `use_frameworks!` and `use_modular_headers!`, then run `pod repo update && pod install`. |
 | **Asset not found** | Use the keys from the catalogs; they already include `packages/tingle_live_filter/`. |
+| **Accessories tab is missing from the sheet** | It is hidden by default. Pass `showAccessories: true` to `LiveFilterBottomSheet.show`. |
+| **Sheet texts are in English** | Pass your own `LiveFilterStrings` to `show`. Catalog names (filters, presets, looks) stay English. |
 
-## 12. Versioning and updating
+## 13. Versioning and updating
 
 Releases are git tags (`v1.0.0`, `v1.1.0`, ...). To update, change `ref:` in your pubspec and run `flutter pub get` (and `pod install` on iOS). See [CHANGELOG.md](CHANGELOG.md).
 
-## 13. Example app
+## 14. Example app
 
-[`example/`](example/) has a camera filter demo that runs with no RTC keys, plus the three integration files. See [example/README.md](example/README.md).
+[`example/`](example/) has a camera filter demo that runs with no RTC keys (its Effects button opens `LiveFilterBottomSheet`; the Translate button shows a custom theme and Spanish texts), plus the three integration files. See [example/README.md](example/README.md).
 
-## 14. License
+## 15. License
 
 Proprietary, see [LICENSE](LICENSE).
 

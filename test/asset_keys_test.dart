@@ -25,7 +25,8 @@ void main() {
     for (final a in VideoEffectsAccessories.all) a.asset,
     for (final p in VideoEffectsPresets.all) ...[p.previewAsset, VideoEffectsPresets.previewAsset(p.key)],
     for (final l in VideoEffectsMakeup.looks) l.preview,
-    LiveFilterAssets.path('previews/skin_toneshift.jpg'), // used by tingle_main's filter sheet
+    LiveFilterAssets.path('previews/skin_toneshift.jpg'), // used by the filter sheet
+    for (final n in ['lipstick', 'eyeshadow', 'blush', 'eye_color']) LiveFilterAssets.path('icons/ic_makeup_$n.png'), // filter sheet makeup icons
   };
 
   // Keys the processor sends to native (models, 3D models, makeup textures, ...).
