@@ -16,5 +16,6 @@ public class TingleLiveFilterPlugin: NSObject, FlutterPlugin {
   public static func register(with registrar: FlutterPluginRegistrar) {
     UtdVideoEffectsPlugin.register(with: registrar)
     FilterFrameBridge.register(with: registrar)
+    IncodesLicenseChannel.register(with: registrar)
   }
 }

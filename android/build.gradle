@@ -49,6 +49,7 @@ android {
 
     defaultConfig {
         minSdk 24
+        consumerProguardFiles 'consumer-rules.pro'
     }
 }
 
@@ -79,4 +80,7 @@ dependencies {
     // here, compile-only: the runtime copy comes from flutter_webrtc. Keep this version equal to the one
     // flutter_webrtc 1.6.0 uses.
     compileOnly 'io.github.webrtc-sdk:android:144.7559.09'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
 }

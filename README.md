@@ -396,3 +396,30 @@ Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.1.1`, ...). To update, change `re
 Proprietary, see [LICENSE](LICENSE).
 
 The filter engine contains code adapted from **utd_video_effects_kit**, under the MIT license. See [LICENSE_utd_video_effects_kit_MIT.txt](LICENSE_utd_video_effects_kit_MIT.txt).
+
+## 16. Offline license (watermark)
+
+Without a valid license for the running app the filters still work, but every processed frame (preview and published stream) carries a tiled **INCODESBEAUTY** watermark. The check is offline and runs in native code (`LicenseVerifier.kt`, `LicenseVerifier.swift`); Dart only passes the text and shows the answer.
+
+```dart
+final status = await IncodesBeauty.init(licenseKey: '<license string>'); // once, at startup
+// valid | invalid | mismatch (other app) | expired | missing
+```
+
+Without `licenseKey` the native side looks for the app asset `assets/incodes_license.lic` (declare it in the app's `flutter: assets:`).
+
+Format: `incodesbeauty.<base64url payload>.<base64url signature>`. The payload holds `issuer`, `appId` (Android package name or iOS bundle id), `issuedAt` and an optional `expiry` (valid through that day, UTC). The signature is ECDSA P-256 / SHA-256; only the public key is inside the package.
+
+Issuing licenses (developer machine only):
+
+```
+dart run tool/license_tool.dart keygen --out <folder outside any repo>      # once
+dart run tool/license_tool.dart sign --key <private key> --app-id com.client.app [--expiry 2027-12-31]
+dart run tool/license_tool.dart verify --public-key <base64> --license <text or file> --app-id com.client.app
+```
+
+- Keep the private key out of git and back it up. Losing it means a new key pair, a new public key in both verifiers and new licenses for every client. Anyone who has it can issue licenses.
+- Android and iOS have different app ids if the bundle id differs from the package name: issue one license per id (`init` takes the one for the current platform).
+- An app with no effect switched on shows the untouched camera, without watermark.
+- Tests: `flutter test` (signing and Dart bridge) and `cd example/android && ./gradlew :incodes_filter:testDebugUnitTest` (native verifier).
+- Limit: this stops casual reuse. Someone who patches the compiled app or rebuilds the package from source can remove any offline check.

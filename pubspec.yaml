@@ -19,6 +19,8 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  # Only for tool/license_tool.dart (signs licenses on the developer machine). Not shipped to apps.
+  pointycastle: ^4.0.0
 
 flutter:
   plugin:

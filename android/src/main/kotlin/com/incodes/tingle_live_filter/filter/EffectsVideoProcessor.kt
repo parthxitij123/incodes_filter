@@ -3,6 +3,7 @@ package com.incodes.tingle_live_filter.filter
 import android.content.Context
 import android.graphics.Bitmap
 import com.cloudwebrtc.webrtc.video.LocalVideoTrack
+import com.incodes.tingle_live_filter.license.LicenseVerifier
 import org.webrtc.VideoFrame
 import kotlin.math.max
 
@@ -49,6 +50,7 @@ class EffectsVideoProcessor(context: Context) : LocalVideoTrack.ExternalVideoFra
     private val glAccessory = GlAccessory3D()
     private val glCrown = GlAccessory3D(topWidthMm = 230f, topYMm = -42f, topZMm = 70f, frontOnly = true, topHeightScale = 0.6f)
     private val glHat = GlAccessory3D(topWidthMm = 125f, topYMm = -72f, topZMm = 75f)
+    private val glWatermark = GlWatermark()
         // The face detector's input built on the GPU (GL path only) — see [GlDetectInput].
     // [gpuDetectState]: 0 = not yet verified against the I420 route, 1 = verified,
     // -1 = off for the session (mismatch or GL failure → the I420 route as before).
@@ -362,7 +364,39 @@ class EffectsVideoProcessor(context: Context) : LocalVideoTrack.ExternalVideoFra
         }
     }
 
+    /**
+     * Entry point. The effects run in [processFrame]. While the license is not valid, every frame the effects
+     * actually produced gets the "INCODESBEAUTY" watermark on its way out (GL texture or I420 planes). A frame
+     * handed back untouched (no effect on, or a render error → passthrough) is not ours to mark. The license
+     * decision is made natively in [LicenseVerifier]; a watermark failure is logged and never breaks the video.
+     */
     override fun onFrame(frame: VideoFrame): VideoFrame {
+        val out = processFrame(frame)
+        if (out === frame || LicenseVerifier.isValid()) return out
+        try {
+            synchronized(frameLock) { if (prevOutBuffer === out.buffer) applyWatermark(out) } // not if dispose() already released it
+        } catch (e: Throwable) {
+            if (watermarkErrors++ == 0L) android.util.Log.e(TAG, "watermark failed (frame left unmarked)", e)
+        }
+        return out
+    }
+
+    private var watermarkErrors = 0L
+
+    private fun applyWatermark(out: VideoFrame) {
+        val buf = out.buffer
+        when {
+            buf is org.webrtc.TextureBufferImpl && buf.type == VideoFrame.TextureBuffer.Type.RGB -> {
+                val handler = buf.toI420Handler
+                onGlThread(handler) { glWatermark.draw(buf.textureId, buf.width, buf.height, out.rotation) }
+                glHandler = handler // dispose() frees the GL objects on this thread
+            }
+            buf is VideoFrame.I420Buffer -> Watermark.applyToI420(buf, out.rotation)
+            else -> if (watermarkErrors++ == 0L) android.util.Log.e(TAG, "watermark: unsupported buffer ${buf.javaClass.simpleName}")
+        }
+    }
+
+    private fun processFrame(frame: VideoFrame): VideoFrame {
         // (#1) Deferred release of the previous frame's output buffer — by now the sink
         // has synchronously consumed it and native holds its own reference, so dropping
         // the creation reference here frees ~w*h*1.5 bytes/frame that otherwise leak.
@@ -1859,7 +1893,7 @@ class EffectsVideoProcessor(context: Context) : LocalVideoTrack.ExternalVideoFra
         // holds uploaded product textures (several MB) as well as its targets, so skipping
         // it would leak them for the life of the process, not just the session.
         glHandler?.let { h ->
-            h.post { drainDelayQueue(); gl.dispose(); glMakeup.release(); glAccessory.release(); glCrown.release(); glHat.release(); glDetect.release() }
+            h.post { drainDelayQueue(); gl.dispose(); glMakeup.release(); glAccessory.release(); glCrown.release(); glHat.release(); glWatermark.release(); glDetect.release() }
         }
         glHandler = null
         // Take the frame lock: these free bitmaps the capture thread draws with, and a

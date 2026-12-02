@@ -19,6 +19,7 @@ func utdLog(_ s: String) { fputs(s + "\n", stderr) }
 /// (R fastest, then G, then B), with the 512×512 PNG laid out as 8×8 tiles of
 /// 64×64 (blue = tile index).
 public class LutVideoProcessor: NSObject, ExternalVideoProcessingDelegate {
+  private let watermark = IncodesWatermark()
 
   /// Master switch. When false, frames pass through untouched.
   @objc public var enabled: Bool = false
@@ -1774,6 +1775,12 @@ public class LutVideoProcessor: NSObject, ExternalVideoProcessingDelegate {
                        bounds: CGRect(x: 0, y: 0, width: w, height: h),
                        colorSpace: sRGB)
       stageScratchMs[Self.stageRender] += (CACurrentMediaTime() - stageT) * 1000.0
+    }
+
+    // Offline license (MIRROR Android): without a valid license every processed frame carries the watermark,
+    // drawn last, on top of all effects. A frame handed back untouched (no effect on) is not marked.
+    if !IncodesLicenseVerifier.isValid {
+      watermark.draw(into: outBuffer, rotation: frame.rotation.rawValue)
     }
 
     // 4) Convert the finished BGRA frame to a real I420 buffer (colour fix) and wrap back,

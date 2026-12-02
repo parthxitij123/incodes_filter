@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:incodes_filter/incodes_filter.dart';
 
+import 'sample_licenses.dart';
 import 'screens/camera_filter_screen.dart';
 import 'screens/integration_info_screen.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   // Send the package's log lines to the console (use your own logger in an app).
   TingleLiveFilter.setLogger((message) => debugPrint('[incodes_filter] $message'));
+  // Offline license: without a valid license for this app the filters draw an INCODESBEAUTY watermark.
+  await IncodesBeauty.init(licenseKey: SampleLicenses.valid);
   runApp(const ExampleApp());
 }
 

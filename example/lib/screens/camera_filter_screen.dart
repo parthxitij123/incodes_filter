@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:incodes_filter/incodes_filter.dart';
 
+import '../sample_licenses.dart';
 import 'perf_overlay.dart';
 
 /// Camera preview with the filter applied. No RTC SDK and no keys needed.
@@ -137,6 +138,14 @@ class _CameraFilterScreenState extends State<CameraFilterScreen> {
     await _renderer.dispose();
   }
 
+  /// Try the offline license check: pick a sample license and watch the INCODESBEAUTY watermark come and go.
+  Future<void> _setLicense(String? value) async {
+    final key = value == 'corrupted' ? SampleLicenses.corrupted : value;
+    final status = await IncodesBeauty.init(licenseKey: key);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('License status: ${status.name}'), duration: const Duration(seconds: 2)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final processor = _service.processor;
@@ -146,6 +155,17 @@ class _CameraFilterScreenState extends State<CameraFilterScreen> {
       appBar: AppBar(
         title: const Text('Camera filter'),
         actions: [
+          PopupMenuButton<String?>(
+            tooltip: 'License',
+            icon: const Icon(Icons.verified_user_outlined),
+            onSelected: _setLicense,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: SampleLicenses.valid, child: Text('Valid license (this app)')),
+              PopupMenuItem(value: SampleLicenses.otherApp, child: Text('License for another app')),
+              PopupMenuItem(value: 'corrupted', child: Text('Corrupted license')),
+              PopupMenuItem(value: '', child: Text('No license')),
+            ],
+          ),
           IconButton(
             tooltip: "Custom theme and Spanish strings",
             icon: Icon(_custom ? Icons.translate : Icons.translate_outlined),
