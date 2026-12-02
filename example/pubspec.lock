@@ -254,7 +254,7 @@ packages:
       path: ".."
       relative: true
     source: path
-    version: "1.1.0"
+    version: "1.1.1"
   iris_method_channel:
     dependency: transitive
     description:

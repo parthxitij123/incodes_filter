@@ -385,7 +385,7 @@ If you build a path yourself, relative to the package, use `AssetImage('assets/f
 
 ## 13. Versioning and updating
 
-Releases are git tags (`v1.0.0`, `v1.1.0`, ...). To update, change `ref:` in your pubspec and run `flutter pub get` (and `pod install` on iOS). See [CHANGELOG.md](CHANGELOG.md).
+Releases are git tags (`v1.0.0`, `v1.1.0`, `v1.1.1`, ...). To update, change `ref:` in your pubspec and run `flutter pub get` (and `pod install` on iOS). See [CHANGELOG.md](CHANGELOG.md).
 
 ## 14. Example app
 
