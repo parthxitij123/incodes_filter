@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier, kDebugMode, kReleas
 import 'package:flutter_webrtc/flutter_webrtc.dart' show MediaStreamTrack;
 
 import 'engine/filter_engine.dart';
+import 'license/watermark_orientation.dart';
 import 'live_filter_logger.dart';
 import 'live_filter_provider.dart';
 
@@ -107,6 +108,8 @@ class LiveFilterService {
     final gen = _generation;
     return _enqueue(() async {
       if (gen != _generation) return; // disposed while waiting
+      final isFront = track.id == _switchedTrackId ? _switchedToFront : adapter.isFrontCamera(track);
+      await setWatermarkMirrored(isFront); // before the first frames of a new track
       if (_processor != null && _track?.id == track.id) return; // same track, already attached
 
       await _release();
@@ -147,6 +150,18 @@ class LiveFilterService {
     }, "Attach");
   }
 
+  String? _switchedTrackId;
+  bool _switchedToFront = true;
+
+  /// Call after switching the camera on the SAME track yourself (`Helper.switchCamera`), with the value it returns.
+  /// Not needed when the switch creates a new track (then call [onSyncTrack]) or goes through
+  /// `LiveFilterCameraBridge.switchCamera`. Only the watermark's orientation depends on it.
+  Future<void> setFrontCamera(bool isFront) {
+    _switchedTrackId = adapter.publishedTrack?.id;
+    _switchedToFront = isFront;
+    return setWatermarkMirrored(isFront);
+  }
+
   VideoEffectsProcessor? _prewarmed;
 
   /// Load the face model / makeup shaders ahead of the first face effect. The cost is a multi-second stall of the
@@ -172,7 +187,8 @@ class LiveFilterService {
   /// The package builds its pipeline lazily on the first filtered frame (LUT decode + cube build, pixel buffers,
   /// JIT, passthrough -> CPU path switch), all while the camera thread is busy with that frame. Doing it here, right
   /// after the camera starts and before the host picks a filter, moves that cost off the first user-visible apply.
-  /// A near-invisible 2% LUT runs for a few real frames (capped by time), then the real configuration is restored.
+  /// A 2% LUT runs for a few real frames (capped by time), then the real configuration is restored. It is a warm-up
+  /// state ([EffectsState.warmup]): those frames are computed but the untouched camera frame is what goes out.
   Future<void> _prewarm(VideoEffectsProcessor processor, int gen) async {
     if (!processor.isSupported || hasEffects || VideoEffectsFilters.all.isEmpty) return;
     final watch = Stopwatch()..start();
@@ -181,6 +197,7 @@ class LiveFilterService {
       await processor.apply(
         EffectsState(
           enabled: true,
+          warmup: true,
           filterKey: VideoEffectsFilters.all.first.key,
           filterIntensity: _prewarmIntensity,
           smoothing: _prewarmIntensity, // loads the face-landmark model (GPU delegate)

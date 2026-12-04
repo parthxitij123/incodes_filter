@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
+import 'license/watermark_orientation.dart';
 import 'live_filter_logger.dart';
 import 'live_filter_service.dart';
 
@@ -113,6 +114,7 @@ class LiveFilterCameraBridge {
     try {
       await Helper.switchCamera(current);
       isFrontCamera = !isFrontCamera;
+      await setWatermarkMirrored(isFrontCamera);
     } catch (e) {
       LiveFilterLogger.log("🔴 LIVE FILTER BRIDGE => Switch Camera Error => $e");
     }

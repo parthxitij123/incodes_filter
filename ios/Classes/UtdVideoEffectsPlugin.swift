@@ -288,6 +288,7 @@ public class UtdVideoEffectsPlugin: NSObject, FlutterPlugin, FlutterStreamHandle
     // Cheap stores only; asset decode / file I/O stays outside the lock.
     processor.withConfigLock {
       processor.enabled = state["enabled"] as? Bool ?? false
+      processor.warmupOnly = state["warmup"] as? Bool ?? false
       processor.smoothing = Float(state["smoothing"] as? Double ?? 0)
       processor.whitening = Float(state["whitening"] as? Double ?? 0)
       processor.skinToneShift = Float(state["skinToneShift"] as? Double ?? 0) // 3.3 signed -1..1

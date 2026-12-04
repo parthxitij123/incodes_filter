@@ -3,9 +3,15 @@ import UIKit
 
 /// The "INCODESBEAUTY" watermark drawn on every processed frame while the license is not valid.
 /// MIRROR of Android `Watermark.kt`: tiled, tilted white text with a dark outline, built once per
-/// (frame size, rotation) so that it reads upright after WebRTC applies the frame rotation.
+/// (frame size, rotation, mirroring) so that it reads upright after WebRTC applies the frame rotation. While
+/// `mirrored` is set (front camera) the text is flipped first: apps show the selfie camera mirrored, on the host
+/// preview and on the viewers, and that flip turns it back.
 final class IncodesWatermark {
   private static let text = "INCODESBEAUTY"
+
+  /// True while the front camera is open (set from Dart; the camera starts on the front one).
+  /// Written on the main thread, read once per frame on the processing thread.
+  static var mirrored = true
 
   private var cached: CGImage?
   private var cachedKey = ""
@@ -29,7 +35,8 @@ final class IncodesWatermark {
   }
 
   private func pattern(width w: Int, height h: Int, rotation: Int) -> CGImage? {
-    let key = "\(w)x\(h)@\(rotation)"
+    let flip = Self.mirrored
+    let key = "\(w)x\(h)@\(rotation)\(flip ? "m" : "")"
     if key == cachedKey, let cached { return cached }
 
     let sideways = rotation == 90 || rotation == 270
@@ -56,6 +63,7 @@ final class IncodesWatermark {
       context.translateBy(x: CGFloat(w) / 2, y: CGFloat(h) / 2)
       // Undo the rotation WebRTC will apply (clockwise), then tilt the text.
       context.rotate(by: -CGFloat(rotation) * .pi / 180)
+      if flip { context.scaleBy(x: -1, y: 1) } // in viewer space, so before the rotation
       context.rotate(by: -28 * .pi / 180)
       var row = 0
       var y = -diagonal / 2

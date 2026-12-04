@@ -452,6 +452,9 @@ class UtdVideoEffectsPlugin(
 
     /** Pushes Dart [EffectsState] into the native processor, loading assets on change. */
     private fun applyState(p: EffectsVideoProcessor, state: Map<String, Any?>) {
+        // Warm-up is raised before any effect is switched on and lowered only after the new state is in (end).
+        val warmup = state["warmup"] as? Boolean ?: false
+        if (warmup) p.warmupOnly = true
         p.enabled = state["enabled"] as? Boolean ?: false
         p.smoothing = toFloat(state["smoothing"])
         p.whitening = toFloat(state["whitening"])
@@ -686,6 +689,7 @@ class UtdVideoEffectsPlugin(
         (multiKey ?: state["segmenterAsset"] as? String)?.let {
             p.seg.setModel(assetFilePath(it), multiKey != null)
         }
+        if (!warmup) p.warmupOnly = false
     }
 
     /** B.2: one-shot lazy load of the canonical makeup mesh + debug-grid texture

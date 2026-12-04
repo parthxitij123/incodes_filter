@@ -74,9 +74,10 @@ class _CameraFilterScreenState extends State<CameraFilterScreen> {
   Future<void> _switchCamera() async {
     final track = _track;
     if (track == null) return;
-    await Helper.switchCamera(
+    final isFront = await Helper.switchCamera(
       track,
     ); // same track, so the processor stays attached
+    await _service.setFrontCamera(isFront); // keeps the watermark readable
     setState(() => _isFrontCamera = !_isFrontCamera);
   }
 

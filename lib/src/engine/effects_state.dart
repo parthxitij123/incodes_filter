@@ -85,6 +85,10 @@ class EffectsState {
   /// face, the near-universal finish under cinematic/aesthetic looks. `0` = off.
   final double vignette;
 
+  /// Warm-up run: the native pipeline processes the frames but hands the ORIGINAL camera frame on, so nothing of it
+  /// (and no watermark) is ever seen. Used by the pre-warm after the camera starts.
+  final bool warmup;
+
   // ---- Skin retouch (frequency-separation smoothing + selective brightening) -
 
   /// How much pore/skin texture the frequency-separation smoothing re-adds
@@ -261,6 +265,7 @@ class EffectsState {
     this.glow = 0,
     this.grain = 0,
     this.vignette = 0,
+    this.warmup = false,
     this.textureDetail = 0.5,
     this.clarity = 0,
     this.teethWhitening = 0,
@@ -315,6 +320,7 @@ class EffectsState {
     double? glow,
     double? grain,
     double? vignette,
+    bool? warmup,
     double? textureDetail,
     double? clarity,
     double? teethWhitening,
@@ -370,6 +376,7 @@ class EffectsState {
       glow: glow ?? this.glow,
       grain: grain ?? this.grain,
       vignette: vignette ?? this.vignette,
+      warmup: warmup ?? this.warmup,
       textureDetail: textureDetail ?? this.textureDetail,
       clarity: clarity ?? this.clarity,
       teethWhitening: teethWhitening ?? this.teethWhitening,
@@ -431,6 +438,7 @@ class EffectsState {
   /// fields `-1.0..1.0`) so out-of-range values can never reach native.
   Map<String, dynamic> toMap() => {
         'enabled': enabled,
+        'warmup': warmup,
         'smoothing': _c01(smoothing),
         'whitening': _c01(whitening),
         'filterKey': filterKey,
@@ -501,6 +509,7 @@ class EffectsState {
         (map[key] as String?) ?? fallback;
     return EffectsState(
       enabled: b('enabled'),
+      warmup: b('warmup'),
       smoothing: d('smoothing', 0),
       whitening: d('whitening', 0),
       filterKey: hex('filterKey'),
@@ -573,6 +582,7 @@ class EffectsState {
           glow == other.glow &&
           grain == other.grain &&
           vignette == other.vignette &&
+          warmup == other.warmup &&
           textureDetail == other.textureDetail &&
           clarity == other.clarity &&
           teethWhitening == other.teethWhitening &&
@@ -615,6 +625,7 @@ class EffectsState {
   @override
   int get hashCode => Object.hashAll([
         enabled,
+        warmup,
         smoothing,
         whitening,
         filterKey,

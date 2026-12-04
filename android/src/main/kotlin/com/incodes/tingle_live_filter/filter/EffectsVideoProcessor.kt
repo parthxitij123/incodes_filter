@@ -36,6 +36,9 @@ class EffectsVideoProcessor(context: Context) : LocalVideoTrack.ExternalVideoFra
 
     @Volatile var enabled: Boolean = false
 
+    /** Pre-warm run: frames are processed but the original frame is handed on (see [onFrame]). */
+    @Volatile var warmupOnly: Boolean = false
+
     /** Keys of currently-loaded LUT / skin assets (so the plugin skips reloads). */
     @Volatile var lutAssetKey: String? = null
     @Volatile var skinAssetKey: String? = null
@@ -371,7 +374,10 @@ class EffectsVideoProcessor(context: Context) : LocalVideoTrack.ExternalVideoFra
      * decision is made natively in [LicenseVerifier]; a watermark failure is logged and never breaks the video.
      */
     override fun onFrame(frame: VideoFrame): VideoFrame {
+        val warming = warmupOnly // read first: the flag may be cleared while this frame is being processed
         val out = processFrame(frame)
+        // The processed buffer of a warm-up frame is dropped here (released with the next frame, like any other).
+        if (warming || warmupOnly) return frame
         if (out === frame || LicenseVerifier.isValid()) return out
         try {
             synchronized(frameLock) { if (prevOutBuffer === out.buffer) applyWatermark(out) } // not if dispose() already released it

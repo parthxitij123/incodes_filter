@@ -50,6 +50,15 @@ abstract class LiveFilterAdapter {
   /// The camera track that is actually published to the remote viewers (null if none yet).
   MediaStreamTrack? get publishedTrack;
 
+  /// Whether [track] comes from the front camera (a track that does not say counts as front, the start camera).
+  bool isFrontCamera(MediaStreamTrack track) {
+    try {
+      return track.getSettings()['facingMode'] != 'environment';
+    } catch (_) {
+      return true;
+    }
+  }
+
   /// Called after the effects processor (re)attached to [publishedTrack].
   Future<void> onProcessorAttached() async {}
 
@@ -108,6 +117,10 @@ class _BridgeFilterAdapter extends LiveFilterAdapter {
 
   @override
   MediaStreamTrack? get publishedTrack => LiveFilterCameraBridge.instance.track;
+
+  // The bridge switches the camera on the same track, so the track settings keep the camera it was opened with.
+  @override
+  bool isFrontCamera(MediaStreamTrack track) => LiveFilterCameraBridge.instance.isFrontCamera;
 
   @override
   Future<void> onProcessorAttached() => LiveFilterCameraBridge.instance.ensureSinkLast();

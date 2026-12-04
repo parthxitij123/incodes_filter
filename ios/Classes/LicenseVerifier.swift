@@ -115,6 +115,10 @@ final class IncodesLicenseChannel {
         result(reply())
       case "status":
         result(reply())
+      case "setWatermarkMirrored":
+        // Orientation only: true while the front camera is open.
+        IncodesWatermark.mirrored = call.arguments as? Bool ?? true
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }

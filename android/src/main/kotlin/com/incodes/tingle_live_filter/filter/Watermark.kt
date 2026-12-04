@@ -16,7 +16,8 @@ import org.webrtc.VideoFrame
  *  - CPU path: blended into the I420 planes by [applyToI420].
  *
  * The pattern is made upright for a viewer and then rotated by the frame's rotation, so after WebRTC applies
- * the rotation the text reads normally.
+ * the rotation the text reads normally. While [mirrored] is set (front camera) the upright text is flipped first:
+ * apps show the selfie camera mirrored, on the host preview and on the viewers, and that flip turns it back.
  */
 internal object Watermark {
     const val TEXT = "INCODESBEAUTY"
@@ -33,26 +34,35 @@ internal object Watermark {
         val rowMax: IntArray,
     )
 
+    /** True while the front camera is open (set from Dart; the camera starts on the front one). */
+    @Volatile
+    var mirrored = true
+
     private var cached: Pattern? = null
     private var cachedW = 0
     private var cachedH = 0
     private var cachedRotation = -1
+    private var cachedMirrored = false
     private var nextKey = 1L
 
     /** Pattern for a [w] x [h] buffer whose frame rotation is [rotation] (0, 90, 180, 270). */
     @Synchronized
     fun patternFor(w: Int, h: Int, rotation: Int): Pattern {
         val rot = ((rotation % 360) + 360) % 360
-        cached?.let { if (cachedW == w && cachedH == h && cachedRotation == rot) return it }
+        val flip = mirrored
+        cached?.let { if (cachedW == w && cachedH == h && cachedRotation == rot && cachedMirrored == flip) return it }
 
         val sideways = rot == 90 || rot == 270
         val uw = if (sideways) h else w
         val uh = if (sideways) w else h
         val upright = drawUpright(uw, uh)
-        val bitmap = if (rot == 0) {
+        val bitmap = if (rot == 0 && !flip) {
             upright
         } else {
-            val m = Matrix().apply { postRotate(-rot.toFloat()) }
+            val m = Matrix().apply {
+                if (flip) postScale(-1f, 1f) // in viewer space, so before the rotation
+                postRotate(-rot.toFloat())
+            }
             Bitmap.createBitmap(upright, 0, 0, uw, uh, m, true).also { upright.recycle() }
         }
         check(bitmap.width == w && bitmap.height == h) { "watermark size ${bitmap.width}x${bitmap.height} != ${w}x$h" }
@@ -73,7 +83,7 @@ internal object Watermark {
 
         val pattern = Pattern(nextKey++, w, h, bitmap, pixels, rowMin, rowMax)
         cached = pattern
-        cachedW = w; cachedH = h; cachedRotation = rot
+        cachedW = w; cachedH = h; cachedRotation = rot; cachedMirrored = flip
         return pattern
     }
 

@@ -24,6 +24,9 @@ public class LutVideoProcessor: NSObject, ExternalVideoProcessingDelegate {
   /// Master switch. When false, frames pass through untouched.
   @objc public var enabled: Bool = false
 
+  /// Pre-warm run: frames are processed but the original frame is handed on (see onFrame).
+  @objc public var warmupOnly: Bool = false
+
   /// Asset key of the currently-loaded LUT (so the plugin can skip reloads).
   @objc public var lutAssetKey: String?
 
@@ -1252,6 +1255,7 @@ public class LutVideoProcessor: NSObject, ExternalVideoProcessingDelegate {
     lock.lock()
     let cube = colorCube
     let on = enabled
+    let warming = warmupOnly
     var sm = smoothing   // var: adaptive degradation may zero these locals (3.1)
     let wh = whitening
     let bg = backgroundBlur
@@ -1779,7 +1783,7 @@ public class LutVideoProcessor: NSObject, ExternalVideoProcessingDelegate {
 
     // Offline license (MIRROR Android): without a valid license every processed frame carries the watermark,
     // drawn last, on top of all effects. A frame handed back untouched (no effect on) is not marked.
-    if !IncodesLicenseVerifier.isValid {
+    if !warming && !IncodesLicenseVerifier.isValid {
       watermark.draw(into: outBuffer, rotation: frame.rotation.rawValue)
     }
 
@@ -1815,6 +1819,7 @@ public class LutVideoProcessor: NSObject, ExternalVideoProcessingDelegate {
     updateDegrade(elapsedMs: (CACurrentMediaTime() - frameStart) * 1000.0,
                   unsheddableMs: Double(faceLandmarks.lastSyncMs)
                     + stageScratchMs[Self.stageEncode])
+    if warming { return frame } // the whole pipeline ran (warm now), nothing of it goes out
     return RTCVideoFrame(buffer: outVideoBuffer, rotation: frame.rotation, timeStampNs: frame.timeStampNs)
   }
 

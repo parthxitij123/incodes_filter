@@ -1,6 +1,7 @@
 package com.incodes.tingle_live_filter.license
 
 import android.content.Context
+import com.incodes.tingle_live_filter.filter.Watermark
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
@@ -12,7 +13,8 @@ import io.flutter.plugin.common.MethodChannel
  *
  *  - `setLicense` (arg: license text, or null to look for the app asset `assets/incodes_license.lic`)
  *  - `status`
- * Both return `{"status": "valid|invalid|mismatch|expired|missing", "valid": Boolean}`.
+ *  - `setWatermarkMirrored` (arg: Boolean, true while the front camera is open): orientation only, returns null
+ * `setLicense` and `status` return `{"status": "valid|invalid|mismatch|expired|missing", "valid": Boolean}`.
  */
 class LicenseChannel(
     messenger: BinaryMessenger,
@@ -31,6 +33,10 @@ class LicenseChannel(
                     result.success(reply())
                 }
                 "status" -> result.success(reply())
+                "setWatermarkMirrored" -> {
+                    Watermark.mirrored = call.arguments as? Boolean ?: true
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         } catch (t: Throwable) {
