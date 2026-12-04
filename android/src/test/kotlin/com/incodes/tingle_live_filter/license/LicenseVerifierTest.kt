@@ -82,6 +82,24 @@ class LicenseVerifierTest {
         assertEquals(false, LicenseVerifier.isValid())
     }
 
+    // Exact expiry (`expiresAt`, epoch seconds). Signed with another throwaway key; `now` is 2026-12-02 12:00 UTC.
+    private val exactKey = "BM/EVwvFtWGdPqS9Tci/9DMNiWIaS52bavDIPgHDuPP/+H/euikd3nmEi4AtjmimFB6YKnD7EcWsmb0ldnIY6fs="
+    private val threeMinutes =
+        "incodesbeauty.eyJpc3N1ZXIiOiJpbmNvZGVzYmVhdXR5IiwiYXBwSWQiOiJjb20udGVzdC5hcHAiLCJpc3N1ZWRBdCI6IjIwMjYtMTItMDIiLCJleHBpcmVzQXQiOjE3OTYyMTI5ODB9." +
+            "MEUCIAEcheI4iEzeY4kFa2SOWD9uMNkU7h24UaaVuNQeVUFXAiEAg0OghhneUETdZLqRuRd8ya-BUFfI6T7QK2FoFGkOQ_Y"
+    private val oneSecondAgo =
+        "incodesbeauty.eyJpc3N1ZXIiOiJpbmNvZGVzYmVhdXR5IiwiYXBwSWQiOiJjb20udGVzdC5hcHAiLCJpc3N1ZWRBdCI6IjIwMjYtMTItMDIiLCJleHBpcmVzQXQiOjE3OTYyMTI3OTl9." +
+            "MEUCIQDGc8Lj5TQ0D4xSsgTlGFVmHVQVb8WttzpGBWm4LxihSAIgfLCS2qmuPyPfWqUv2chvc5-gf6zQXS2geoImuwRaNBQ"
+
+    @Test fun exactExpiryIsValidBeforeAndExpiredAfter() {
+        val inside = LicenseVerifier.verify(threeMinutes, "com.test.app", now, exactKey)
+        assertEquals(LicenseStatus.VALID, inside.status)
+        assertEquals(now + 180_000L, inside.expiryMs)
+        assertEquals(LicenseStatus.VALID, LicenseVerifier.verify(threeMinutes, "com.test.app", now + 179_999L, exactKey).status)
+        assertEquals(LicenseStatus.EXPIRED, LicenseVerifier.verify(threeMinutes, "com.test.app", now + 180_000L, exactKey).status)
+        assertEquals(LicenseStatus.EXPIRED, LicenseVerifier.verify(oneSecondAgo, "com.test.app", now, exactKey).status)
+    }
+
     @Test fun base64DecoderHandlesUrlSafeAndPadding() {
         assertEquals("hello?>", String(LicenseVerifier.decodeBase64("aGVsbG8/Pg==")))
         assertEquals("hello?>", String(LicenseVerifier.decodeBase64("aGVsbG8_Pg")))

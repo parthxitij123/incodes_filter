@@ -87,8 +87,14 @@ object LicenseVerifier {
             format.isLenient = false
             val day = format.parse(json.getString("expiry")) ?: return Result(LicenseStatus.INVALID, Long.MAX_VALUE)
             expiry = day.time + DAY_MS
-            if (nowMs >= expiry) return Result(LicenseStatus.EXPIRED, expiry)
         }
+        // Optional exact expiry (epoch seconds, UTC). When both fields exist the earlier one wins.
+        if (json.has("expiresAt")) {
+            val seconds = json.optLong("expiresAt", -1L)
+            if (seconds <= 0L) return Result(LicenseStatus.INVALID, Long.MAX_VALUE)
+            expiry = minOf(expiry, seconds * 1000L)
+        }
+        if (nowMs >= expiry) return Result(LicenseStatus.EXPIRED, expiry)
         return Result(LicenseStatus.VALID, expiry)
     }
 

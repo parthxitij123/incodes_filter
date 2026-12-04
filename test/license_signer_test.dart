@@ -34,6 +34,14 @@ void main() {
     expect(readLicensePayload(license)['expiry'], '2030-01-02');
   });
 
+  test('expiresAt is written as exact epoch seconds and still verifies', () {
+    final at = DateTime.utc(2030, 1, 2, 3, 4, 5);
+    final license = signLicense(privateKeyBase64: keys.privateKeyBase64, payload: buildLicensePayload(appId: 'com.client.app', expiresAt: at));
+    expect(readLicensePayload(license)['expiresAt'], at.millisecondsSinceEpoch ~/ 1000);
+    expect(readLicensePayload(license).containsKey('expiry'), isFalse);
+    expect(checkLicense(publicKeyBase64: keys.publicKeyBase64, license: license), isNull);
+  });
+
   test('a different public key rejects the license', () {
     expect(checkLicense(publicKeyBase64: otherKeys.publicKeyBase64, license: sign()), isNotNull);
   });

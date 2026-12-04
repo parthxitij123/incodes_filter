@@ -51,13 +51,17 @@ LicenseKeyPair generateLicenseKeyPair() {
 }
 
 /// Builds the payload JSON (fixed key order, so the bytes that get signed are the bytes that get shipped).
-String buildLicensePayload({required String appId, DateTime? expiry, DateTime? issuedAt}) {
+///
+/// [expiresAt] is an exact expiry (stored as epoch seconds, UTC) for short licenses such as a 3 minute test;
+/// when [expiry] is also given, the earlier of the two applies.
+String buildLicensePayload({required String appId, DateTime? expiry, DateTime? expiresAt, DateTime? issuedAt}) {
   if (appId.trim().isEmpty) throw ArgumentError('appId must not be empty');
-  final map = <String, String>{
+  final map = <String, Object>{
     'issuer': kLicenseIssuer,
     'appId': appId.trim(),
     'issuedAt': _date(issuedAt ?? DateTime.now().toUtc()),
     if (expiry != null) 'expiry': _date(expiry),
+    if (expiresAt != null) 'expiresAt': expiresAt.toUtc().millisecondsSinceEpoch ~/ 1000,
   };
   return jsonEncode(map);
 }

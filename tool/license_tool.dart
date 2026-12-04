@@ -1,7 +1,7 @@
 // Command line tool for incodes_filter licenses. Run from the package root:
 //
 //   dart run tool/license_tool.dart keygen --out <folder>
-//   dart run tool/license_tool.dart sign   --key <private key file> --app-id com.client.app [--expiry 2027-12-31] [--out license.lic]
+//   dart run tool/license_tool.dart sign   --key <private key file> --app-id com.client.app [--expiry 2027-12-31] [--expires-in 3m] [--out license.lic]
 //   dart run tool/license_tool.dart verify --public-key <base64> --license <string or file> [--app-id com.client.app]
 //
 // keygen: writes `incodes_license_private.key` into <folder> (keep it OUTSIDE every git repo, back it up, never
@@ -51,10 +51,29 @@ void _sign(Map<String, String> o) {
     expiry = DateTime.tryParse(o['expiry']!);
     if (expiry == null) return _fail('--expiry must look like 2027-12-31');
   }
-  final payload = buildLicensePayload(appId: appId, expiry: expiry);
+  DateTime? expiresAt;
+  if (o['expires-in'] != null) {
+    final span = _parseSpan(o['expires-in']!);
+    if (span == null) return _fail('--expires-in must look like 90s, 3m, 2h or 1d');
+    expiresAt = DateTime.now().toUtc().add(span);
+  }
+  final payload = buildLicensePayload(appId: appId, expiry: expiry, expiresAt: expiresAt);
   final license = signLicense(privateKeyBase64: File(keyFile).readAsStringSync().trim(), payload: payload);
   if (o['out'] != null) File(o['out']!).writeAsStringSync(license);
   stdout.writeln(license);
+}
+
+Duration? _parseSpan(String text) {
+  final m = RegExp(r'^(\d+)([smhd])$').firstMatch(text.trim());
+  if (m == null) return null;
+  final n = int.parse(m.group(1)!);
+  if (n <= 0) return null;
+  return switch (m.group(2)) {
+    's' => Duration(seconds: n),
+    'm' => Duration(minutes: n),
+    'h' => Duration(hours: n),
+    _ => Duration(days: n),
+  };
 }
 
 void _verify(Map<String, String> o) {

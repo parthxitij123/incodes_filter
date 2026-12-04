@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New: optional `expiresAt` (exact expiry, epoch seconds, UTC) in the license payload, for short test licenses. `license_tool.dart sign --expires-in 3m` (s, m, h, d). Existing licenses and the public key are unchanged; with both `expiry` and `expiresAt` the earlier wins.
+
 - Fix: without a license the watermark flashed for a few seconds right after the camera started, with no effect selected. That was the pre-warm run: its frames are now processed but not sent (`EffectsState.warmup`), so they show neither the warm-up effects nor a watermark.
 - Fix: the watermark read backwards on screen with the front camera. Apps show that camera mirrored (host preview and viewers), so the text is now written flipped into front-camera frames, and normally into back-camera frames. New `LiveFilterService.setFrontCamera` for apps that call `Helper.switchCamera` on the same track themselves.
 

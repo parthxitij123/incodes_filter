@@ -65,14 +65,21 @@ final class IncodesLicenseVerifier {
     // The payload is authentic from here on, so another app is a mismatch.
     guard let appId = json["appId"] as? String, !appId.isEmpty, appId == bundleId else { return (.mismatch, never) }
 
-    guard let rawExpiry = json["expiry"] else { return (.valid, never) }
-    let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.timeZone = TimeZone(identifier: "UTC")
-    formatter.dateFormat = "yyyy-MM-dd"
-    formatter.isLenient = false
-    guard let string = rawExpiry as? String, let day = formatter.date(from: string) else { return (.invalid, never) }
-    let end = day.addingTimeInterval(24 * 60 * 60)
+    var end = never
+    if let rawExpiry = json["expiry"] {
+      let formatter = DateFormatter()
+      formatter.locale = Locale(identifier: "en_US_POSIX")
+      formatter.timeZone = TimeZone(identifier: "UTC")
+      formatter.dateFormat = "yyyy-MM-dd"
+      formatter.isLenient = false
+      guard let string = rawExpiry as? String, let day = formatter.date(from: string) else { return (.invalid, never) }
+      end = day.addingTimeInterval(24 * 60 * 60)
+    }
+    // Optional exact expiry (epoch seconds, UTC). When both fields exist the earlier one wins.
+    if let rawExact = json["expiresAt"] {
+      guard let seconds = (rawExact as? NSNumber)?.doubleValue, seconds > 0 else { return (.invalid, never) }
+      end = min(end, Date(timeIntervalSince1970: seconds))
+    }
     return (now < end ? .valid : .expired, end)
   }
 

@@ -408,13 +408,13 @@ final status = await IncodesBeauty.init(licenseKey: '<license string>'); // once
 
 Without `licenseKey` the native side looks for the app asset `assets/incodes_license.lic` (declare it in the app's `flutter: assets:`).
 
-Format: `incodesbeauty.<base64url payload>.<base64url signature>`. The payload holds `issuer`, `appId` (Android package name or iOS bundle id), `issuedAt` and an optional `expiry` (valid through that day, UTC). The signature is ECDSA P-256 / SHA-256; only the public key is inside the package.
+Format: `incodesbeauty.<base64url payload>.<base64url signature>`. The payload holds `issuer`, `appId` (Android package name or iOS bundle id), `issuedAt` an optional `expiry` (valid through that day, UTC) and an optional `expiresAt` (exact expiry, epoch seconds; the earlier of the two wins). The signature is ECDSA P-256 / SHA-256; only the public key is inside the package.
 
 Issuing licenses (developer machine only):
 
 ```
 dart run tool/license_tool.dart keygen --out <folder outside any repo>      # once
-dart run tool/license_tool.dart sign --key <private key> --app-id com.client.app [--expiry 2027-12-31]
+dart run tool/license_tool.dart sign --key <private key> --app-id com.client.app [--expiry 2027-12-31] [--expires-in 3m]
 dart run tool/license_tool.dart verify --public-key <base64> --license <text or file> --app-id com.client.app
 ```
 
