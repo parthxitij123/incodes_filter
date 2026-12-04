@@ -139,7 +139,7 @@ class _CameraFilterScreenState extends State<CameraFilterScreen> {
     await _renderer.dispose();
   }
 
-  /// Try the offline license check: pick a sample license and watch the INCODESBEAUTY watermark come and go.
+  /// Try the offline license check: pick a sample license and watch the license ticker come and go.
   Future<void> _setLicense(String? value) async {
     final key = value == 'corrupted' ? SampleLicenses.corrupted : value;
     final status = await IncodesBeauty.init(licenseKey: key);

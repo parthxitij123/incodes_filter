@@ -369,7 +369,7 @@ class EffectsVideoProcessor(context: Context) : LocalVideoTrack.ExternalVideoFra
 
     /**
      * Entry point. The effects run in [processFrame]. While the license is not valid, every frame the effects
-     * actually produced gets the "INCODESBEAUTY" watermark on its way out (GL texture or I420 planes). A frame
+     * actually produced gets the scrolling license ticker ([Watermark]) on its way out (GL texture or I420 planes). A frame
      * handed back untouched (no effect on, or a render error → passthrough) is not ours to mark. The license
      * decision is made natively in [LicenseVerifier]; a watermark failure is logged and never breaks the video.
      */

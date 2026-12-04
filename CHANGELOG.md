@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Change: the unlicensed watermark is now (1) an amber news-style banner at 20% of the height whose warning icon + message scroll right to left, and (2) INCODESBEAUTY (white, no background, the old size) at 65% scrolling left to right, instead of the tiled text. Same rules as before: only frames with an effect on, never warm-up frames, per-frame license check (so mid-live expiry shows it), front-camera mirror respected. Layers are built once per frame size, only an offset moves per frame; Android GL + CPU paths and iOS. No API change.
+
 - New: optional `expiresAt` (exact expiry, epoch seconds, UTC) in the license payload, for short test licenses. `license_tool.dart sign --expires-in 3m` (s, m, h, d). Existing licenses and the public key are unchanged; with both `expiry` and `expiresAt` the earlier wins.
 
 - Fix: without a license the watermark flashed for a few seconds right after the camera started, with no effect selected. That was the pre-warm run: its frames are now processed but not sent (`EffectsState.warmup`), so they show neither the warm-up effects nor a watermark.

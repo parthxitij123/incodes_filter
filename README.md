@@ -399,7 +399,7 @@ The filter engine contains code adapted from **utd_video_effects_kit**, under th
 
 ## 16. Offline license (watermark)
 
-Without a valid license for the running app the filters still work, but every processed frame (preview and published stream) carries a tiled **INCODESBEAUTY** watermark. The check is offline and runs in native code (`LicenseVerifier.kt`, `LicenseVerifier.swift`); Dart only passes the text and shows the answer.
+Without a valid license for the running app the filters still work, but every processed frame (preview and published stream) shows a scrolling amber news-style banner at 20% of the height ("Your Live Filter License Is Not Activated – Contact +91 9909515320 to Get Started!", right to left, endless) and INCODESBEAUTY scrolling left to right at 65%. It is drawn into the frame itself, so the viewers of the stream see it. It disappears as soon as a valid license is loaded, and comes back if the license expires during the live. The check is offline and runs in native code (`LicenseVerifier.kt`, `LicenseVerifier.swift`); Dart only passes the text and shows the answer.
 
 ```dart
 final status = await IncodesBeauty.init(licenseKey: '<license string>'); // once, at startup

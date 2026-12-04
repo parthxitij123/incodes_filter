@@ -8,28 +8,32 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 
 /**
- * Draws the [Watermark] pattern onto a frame's GL texture (the GL path's output). Runs on the frame's GL thread
+ * Draws the [Watermark] ticker band onto a frame's GL texture (the GL path's output). Runs on the frame's GL thread
  * only (see EffectsVideoProcessor.onGlThread), where the program, FBO and texture live.
  */
 internal class GlWatermark {
     private var program: GlShader? = null
     private var fbo = 0
-    private var tex = 0
-    private var uploadedKey = 0L
+    private val tex = IntArray(LAYERS)
+    private val uploadedKey = LongArray(LAYERS)
 
-    private val quad: FloatBuffer = floats(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
+    // Rewritten every frame (8 floats each): the band's corners on the frame, and the tile coordinates there.
+    private val quad: FloatBuffer = floats(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
+    private val texQuad: FloatBuffer = floats(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
+    private val point = FloatArray(2)
 
-    // Texture row 0 is the TOP of the bitmap, but row 0 of a frame texture is its BOTTOM, so v is flipped.
-    private val texQuad: FloatBuffer = floats(0f, 1f, 1f, 1f, 0f, 0f, 1f, 0f)
-
-    /** Blends the pattern for ([w] x [h], [rotation]) onto [targetTex] in place. */
+    /** Draws the layers (banner, message, INCODESBEAUTY) for a ([w] x [h]) frame with [rotation] onto [targetTex] in place. */
     fun draw(targetTex: Int, w: Int, h: Int, rotation: Int) {
         ensureGl()
-        val pattern = Watermark.patternFor(w, h, rotation)
-        if (uploadedKey != pattern.key) {
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
-            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, pattern.bitmap, 0)
-            uploadedKey = pattern.key
+        val upW = Watermark.uprightW(w, h, rotation)
+        val upH = Watermark.uprightH(w, h, rotation)
+        val layers = Watermark.layersFor(upW, upH)
+        for ((i, layer) in layers.withIndex()) {
+            if (uploadedKey[i] != layer.key) {
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex[i])
+                GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, layer.bitmap, 0)
+                uploadedKey[i] = layer.key
+            }
         }
 
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo)
@@ -44,11 +48,31 @@ internal class GlWatermark {
         val p = program!!
         p.useProgram()
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
         GLES20.glUniform1i(p.getUniformLocation("uTex"), 0)
-        p.setVertexAttribArray("aPos", 2, quad)
-        p.setVertexAttribArray("aTex", 2, texQuad)
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        val flip = Watermark.mirrored
+        for ((i, layer) in layers.withIndex()) {
+            // The layer's rectangle on the buffer, as a strip of two triangles. Clip y is up, buffer y is down.
+            // Each corner also gets its layer coordinate: u runs along the (scrolled) layer and wraps in the shader,
+            // v runs down it. The display mapping carries the rotation and the front camera flip.
+            val offset = Watermark.offsetPx(layer, upW)
+            val r = Watermark.bufferRect(layer.top, layer.height, upH, w, h, rotation)
+            quad.position(0)
+            texQuad.position(0)
+            for (corner in 0 until 4) {
+                val cx = (if (corner % 2 == 0) r[0] else r[2]).toFloat()
+                val cy = (if (corner < 2) r[1] else r[3]).toFloat()
+                quad.put(2f * cx / w - 1f).put(1f - 2f * cy / h)
+                Watermark.toDisplay(cx, cy, w, h, rotation, upW, upH, flip, point)
+                texQuad.put((point[0] + offset) / layer.width).put((point[1] - layer.top) / layer.height)
+            }
+            quad.position(0)
+            texQuad.position(0)
+
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex[i])
+            p.setVertexAttribArray("aPos", 2, quad)
+            p.setVertexAttribArray("aTex", 2, texQuad)
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        }
 
         GLES20.glDisable(GLES20.GL_BLEND)
         GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ZERO)
@@ -66,14 +90,14 @@ internal class GlWatermark {
         val f = IntArray(1)
         GLES20.glGenFramebuffers(1, f, 0)
         fbo = f[0]
-        val t = IntArray(1)
-        GLES20.glGenTextures(1, t, 0)
-        tex = t[0]
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glGenTextures(LAYERS, tex, 0)
+        for (t in tex) {
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        }
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
     }
 
@@ -81,11 +105,14 @@ internal class GlWatermark {
     fun release() {
         program?.release(); program = null
         if (fbo != 0) { GLES20.glDeleteFramebuffers(1, intArrayOf(fbo), 0); fbo = 0 }
-        if (tex != 0) { GLES20.glDeleteTextures(1, intArrayOf(tex), 0); tex = 0 }
-        uploadedKey = 0L
+        if (tex[0] != 0) { GLES20.glDeleteTextures(LAYERS, tex, 0); tex.fill(0) }
+        uploadedKey.fill(0L)
     }
 
     private companion object {
+        /** Banner background, banner message, INCODESBEAUTY: one texture each (see [Watermark.layersFor]). */
+        const val LAYERS = 3
+
         fun floats(vararg v: Float): FloatBuffer =
             ByteBuffer.allocateDirect(v.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(v); position(0) }
 
@@ -97,10 +124,15 @@ internal class GlWatermark {
         """
 
         const val FRAGMENT = """
+            #ifdef GL_FRAGMENT_PRECISION_HIGH
+            precision highp float;
+            #else
             precision mediump float;
+            #endif
             varying vec2 vTex;
             uniform sampler2D uTex;
-            void main() { gl_FragColor = texture2D(uTex, vTex); }
+            // The tile repeats along u (not a power of two, so the wrap is done here, not by GL_REPEAT).
+            void main() { gl_FragColor = texture2D(uTex, vec2(fract(vTex.x), vTex.y)); }
         """
     }
 }

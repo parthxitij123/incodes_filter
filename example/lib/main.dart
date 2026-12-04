@@ -9,7 +9,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Send the package's log lines to the console (use your own logger in an app).
   TingleLiveFilter.setLogger((message) => debugPrint('[incodes_filter] $message'));
-  // Offline license: without a valid license for this app the filters draw an INCODESBEAUTY watermark.
+  // Offline license: without a valid license for this app the filters draw an license ticker.
   await IncodesBeauty.init(licenseKey: SampleLicenses.valid);
   runApp(const ExampleApp());
 }

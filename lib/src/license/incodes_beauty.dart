@@ -18,7 +18,7 @@ enum LicenseStatus {
   /// No license was given (or [IncodesBeauty.init] was never called).
   missing;
 
-  /// Anything but [valid] makes the filters draw the "INCODESBEAUTY" watermark on the video.
+  /// Anything but [valid] makes the filters draw the license ticker on the video.
   bool get isValid => this == LicenseStatus.valid;
 }
 
@@ -29,7 +29,7 @@ enum LicenseStatus {
 /// ```
 ///
 /// Without a valid license for the running app the filters still work, but every processed frame carries an
-/// "INCODESBEAUTY" watermark. Call [init] once at startup, before the live starts. The license is signed with a
+/// license ticker. Call [init] once at startup, before the live starts. The license is signed with a
 /// private key we keep; the app only holds the license text, which is useless for any other app.
 class IncodesBeauty {
   IncodesBeauty._();
